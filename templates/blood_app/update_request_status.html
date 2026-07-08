@@ -1,0 +1,43 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow eyebrow-dark">Request control</span>
+            <h2>Update Blood Request Status</h2>
+        </div>
+        <p>Review the request details and move the case to the correct operational status.</p>
+    </div>
+
+    <div class="form-container">
+        <div class="request-details">
+            <h3>Request Details</h3>
+            <p><strong>Patient</strong> <span>{{ blood_request.patient_name }}</span></p>
+            <p><strong>Blood Group</strong> <span>{{ blood_request.blood_group }}</span></p>
+            <p><strong>Units Required</strong> <span>{{ blood_request.units_required }}</span></p>
+            <p><strong>Hospital</strong> <span>{{ blood_request.hospital }}</span></p>
+            <p><strong>City</strong> <span>{{ blood_request.city }}</span></p>
+            <p><strong>Priority</strong> <span>{{ blood_request.priority }}</span></p>
+            <p><strong>Contact</strong> <span>{{ blood_request.contact_name }} - {{ blood_request.contact_phone }}</span></p>
+            <p><strong>Current Status</strong> <span class="status-badge status-{{ blood_request.status|lower }}">{{ blood_request.status }}</span></p>
+        </div>
+
+        <form method="post" class="update-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="status">Update Status:</label>
+                <select name="status" id="status" required>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if blood_request.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Update Status</button>
+                <a href="{% url 'blood_requests' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<div class="form-box form-box-wide">
+    <div class="form-heading">
+        <span class="eyebrow eyebrow-dark">Donor profile</span>
+        <h2>Donor Registration</h2>
+        <p>Join the network and help make life-saving support available when it matters most.</p>
+    </div>
+
+    <form method="post" class="standard-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-section-title">Personal details</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+                {{ form.full_name.errors }}
+                {{ form.full_name }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.age.id_for_label }}">Age</label>
+                {{ form.age.errors }}
+                {{ form.age }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+                {{ form.blood_group.errors }}
+                {{ form.blood_group }}
+            </div>
+            <div class="form-group checkbox-field">
+                {{ form.is_available.errors }}
+                <label for="{{ form.is_available.id_for_label }}">
+                    {{ form.is_available }}
+                    <span>Available for donation</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-section-title">Contact information</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.phone.id_for_label }}">Phone</label>
+                {{ form.phone.errors }}
+                {{ form.phone }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.email.id_for_label }}">Email</label>
+                {{ form.email.errors }}
+                {{ form.email }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.city.id_for_label }}">City</label>
+                {{ form.city.errors }}
+                {{ form.city }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.last_donation_date.id_for_label }}">Last Donation Date</label>
+                {{ form.last_donation_date.errors }}
+                {{ form.last_donation_date }}
+            </div>
+            <div class="form-group field-wide">
+                <label for="{{ form.address.id_for_label }}">Address</label>
+                {{ form.address.errors }}
+                {{ form.address }}
+            </div>
+        </div>
+
+        <div class="form-actions form-actions-end">
+            <button type="submit" class="btn btn-primary">Register as Donor</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

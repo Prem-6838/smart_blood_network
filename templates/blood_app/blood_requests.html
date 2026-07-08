@@ -1,0 +1,31 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow eyebrow-dark">Request queue</span>
+            <h2>Live Blood Requests</h2>
+        </div>
+        <p>Track active needs, patient details, urgency, and fulfillment progress in one place.</p>
+    </div>
+
+    <div class="grid">
+        {% for request in requests %}
+        <div class="request-card">
+            <h3>{{ request.blood_group }} Blood Needed</h3>
+            <p class="meta-row"><strong>Patient:</strong> <span>{{ request.patient_name }}</span></p>
+            <p class="meta-row"><strong>Units:</strong> <span>{{ request.units_required }}</span></p>
+            <p class="meta-row"><strong>City:</strong> <span>{{ request.city }}</span></p>
+            <p class="meta-row"><strong>Priority:</strong> <span>{{ request.priority }}</span></p>
+            <p class="meta-row"><strong>Status:</strong> <span class="status-badge status-{{ request.status|lower }}">{{ request.status }}</span></p>
+            <p class="meta-row"><strong>Contact:</strong> <span>{{ request.contact_phone }}</span></p>
+            <p><strong>Reason:</strong> {{ request.reason }}</p>
+            <a href="{% url 'update_request_status' request.id %}" class="btn btn-primary">Update Status</a>
+        </div>
+        {% empty %}
+        <div class="empty-state">No blood requests found.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

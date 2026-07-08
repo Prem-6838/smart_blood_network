@@ -1,0 +1,199 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<div class="form-box form-box-wide">
+    <div class="form-heading">
+        <span class="eyebrow eyebrow-dark">Emergency intake</span>
+        <h2>Emergency Blood Request</h2>
+        <p>Select a taluk to view hospitals in that area, then submit the request with patient and contact details.</p>
+    </div>
+
+    <div class="form-section-title">Hospital lookup</div>
+    <div class="filter-form compact-filter">
+        <select id="district-select" name="district">
+            <option value="">Select Taluk</option>
+            {% for district_name in districts %}
+            <option value="{{ district_name }}" {% if district == district_name %}selected{% endif %}>{{ district_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div id="hospital-results" class="info-card hospital-results">
+        {% if district %}
+        <h3>Hospitals in {{ district }}</h3>
+        <ul>
+            {% for hospital in selected_hospitals %}
+            <li>{{ hospital.name }} - {{ hospital.hospital_type }} - {{ hospital.address }}</li>
+            {% empty %}
+            <li>No hospitals found for this taluk.</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>Select a taluk to view hospitals.</p>
+        {% endif %}
+    </div>
+
+    <form method="post" class="standard-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-section-title">Patient details</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.patient_name.id_for_label }}">Patient Name</label>
+                {{ form.patient_name.errors }}
+                {{ form.patient_name }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+                {{ form.blood_group.errors }}
+                {{ form.blood_group }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.units_required.id_for_label }}">Units Required</label>
+                {{ form.units_required.errors }}
+                {{ form.units_required }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.priority.id_for_label }}">Priority</label>
+                {{ form.priority.errors }}
+                {{ form.priority }}
+            </div>
+            <div class="form-group field-wide">
+                <label for="{{ form.reason.id_for_label }}">Reason</label>
+                {{ form.reason.errors }}
+                {{ form.reason }}
+            </div>
+        </div>
+
+        <div class="form-section-title">Hospital and location</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="hospital_search">Search Hospital</label>
+                <div class="autocomplete-wrap">
+                    <input type="text" id="hospital_search" class="form-control" placeholder="Type at least 2 letters...">
+                    <div id="hospital_suggestions" class="suggestions"></div>
+                </div>
+                <span class="field-hint">Choose a suggestion to fill the hospital field below.</span>
+            </div>
+            <div class="form-group">
+                <label for="{{ form.hospital.id_for_label }}">Selected Hospital</label>
+                {{ form.hospital.errors }}
+                {{ form.hospital }}
+            </div>
+            <div class="form-group field-wide">
+                <label for="{{ form.city.id_for_label }}">City</label>
+                {{ form.city.errors }}
+                {{ form.city }}
+            </div>
+        </div>
+
+        <div class="form-section-title">Contact person</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="{{ form.contact_name.id_for_label }}">Contact Name</label>
+                {{ form.contact_name.errors }}
+                {{ form.contact_name }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.contact_phone.id_for_label }}">Contact Phone</label>
+                {{ form.contact_phone.errors }}
+                {{ form.contact_phone }}
+            </div>
+        </div>
+
+        <div class="form-actions form-actions-end">
+            <button type="submit" class="btn btn-primary">Submit Emergency Request</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const districtSelect = document.getElementById('district-select');
+        const hospitalResults = document.getElementById('hospital-results');
+        const hospitalSearchInput = document.getElementById('hospital_search');
+        const hospitalSuggestions = document.getElementById('hospital_suggestions');
+        const hospitalSelect = document.getElementById('id_hospital');
+
+        if (!districtSelect || !hospitalResults) {
+            return;
+        }
+
+        districtSelect.addEventListener('change', function () {
+            const district = this.value;
+            if (!district) {
+                hospitalResults.innerHTML = '<p>Select a taluk to view hospitals.</p>';
+                return;
+            }
+
+            fetch(`/api/hospitals-by-district/?district=${encodeURIComponent(district)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.hospitals.length) {
+                        hospitalResults.innerHTML = '<p>No hospitals found for this taluk.</p>';
+                        return;
+                    }
+
+                    const listItems = data.hospitals.map(hospital => `<li>${hospital.name} - ${hospital.address}</li>`).join('');
+                    hospitalResults.innerHTML = `<h3>Hospitals in ${district}</h3><ul>${listItems}</ul>`;
+                })
+                .catch(() => {
+                    hospitalResults.innerHTML = '<p>Unable to load hospitals right now.</p>';
+                });
+        });
+
+        let searchTimeout;
+        hospitalSearchInput.addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+
+            if (query.length < 2) {
+                hospitalSuggestions.style.display = 'none';
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                fetch(`/api/hospital-autocomplete/?q=${encodeURIComponent(query)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.hospitals || data.hospitals.length === 0) {
+                            hospitalSuggestions.innerHTML = '<div class="suggestion-item">No hospitals found</div>';
+                            hospitalSuggestions.style.display = 'block';
+                            return;
+                        }
+
+                        const suggestions = data.hospitals.map(hospital => `
+                            <div class="suggestion-item" data-id="${hospital.id}" data-name="${hospital.name}">
+                                <strong>${hospital.name}</strong><br>
+                                <small>${hospital.city} - ${hospital.hospital_type}</small>
+                            </div>
+                        `).join('');
+
+                        hospitalSuggestions.innerHTML = suggestions;
+                        hospitalSuggestions.style.display = 'block';
+
+                        document.querySelectorAll('.suggestion-item[data-id]').forEach(item => {
+                            item.addEventListener('click', function () {
+                                hospitalSearchInput.value = this.dataset.name;
+                                hospitalSelect.value = this.dataset.id;
+                                hospitalSuggestions.style.display = 'none';
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching hospitals:', error);
+                        hospitalSuggestions.innerHTML = '<div class="suggestion-item">Error loading hospitals</div>';
+                        hospitalSuggestions.style.display = 'block';
+                    });
+            }, 300);
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!hospitalSearchInput.contains(event.target) && !hospitalSuggestions.contains(event.target)) {
+                hospitalSuggestions.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

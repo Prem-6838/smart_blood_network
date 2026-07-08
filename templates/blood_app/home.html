@@ -1,0 +1,89 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-shell">
+        <div class="hero-content">
+            <span class="eyebrow">Emergency response, simplified</span>
+            <h1>Coordinate blood support with speed and confidence.</h1>
+            <p>LifeLink helps hospitals, families, and donors manage urgent blood needs through clear requests, trusted donor records, and real-time operational visibility.</p>
+            <div class="hero-buttons">
+                <a href="{% url 'create_blood_request' %}" class="btn btn-primary">Request Blood</a>
+                <a href="{% url 'register_donor' %}" class="btn btn-secondary">Become a Donor</a>
+            </div>
+        </div>
+        <div class="hero-panel" aria-label="LifeLink network summary">
+            <div class="hero-panel-header">
+                <h3>Network Snapshot</h3>
+                <span class="live-dot">Live</span>
+            </div>
+            <div class="hero-metric">
+                <strong>{{ total_donors }}</strong>
+                <span>Registered donors available for matching</span>
+            </div>
+            <div class="hero-metric">
+                <strong>{{ active_requests }}</strong>
+                <span>Active blood requests being coordinated</span>
+            </div>
+            <div class="hero-metric">
+                <strong>{{ available_units }}</strong>
+                <span>Blood units listed in current inventory</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="stats">
+    <div class="card">
+        <h2>{{ total_donors }}</h2>
+        <p>Registered donors</p>
+    </div>
+    <div class="card">
+        <h2>{{ active_requests }}</h2>
+        <p>Active requests</p>
+    </div>
+    <div class="card">
+        <h2>{{ available_units }}</h2>
+        <p>Units available</p>
+    </div>
+</section>
+
+<section class="info-section">
+    <div class="info-card">
+        <h3>Trusted by hospitals</h3>
+        <p>Coordinate critical transfusion needs with a secure, visual workflow designed for fast action.</p>
+    </div>
+    <div class="info-card">
+        <h3>Fast donor matching</h3>
+        <p>Locate compatible donors by blood group and location to reduce delays in emergency care.</p>
+    </div>
+    <div class="info-card">
+        <h3>Clear visibility</h3>
+        <p>Track requests, donor availability, and inventory from a single, professional dashboard.</p>
+    </div>
+</section>
+
+<section class="page">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow eyebrow-dark">How it works</span>
+            <h2>Reliable coordination when every minute matters.</h2>
+        </div>
+        <p>A simple path from donor registration to urgent support, built for clarity and trust.</p>
+    </div>
+    <div class="grid">
+        <div class="info-card">
+            <h3>1. Register donors</h3>
+            <p>Trusted donors join the network with blood type, location, and contact details.</p>
+        </div>
+        <div class="info-card">
+            <h3>2. Submit requests</h3>
+            <p>Hospitals and families raise urgent needs with full context for faster action.</p>
+        </div>
+        <div class="info-card">
+            <h3>3. Respond instantly</h3>
+            <p>Matching and updates stay organized so the right support can be mobilized quickly.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
