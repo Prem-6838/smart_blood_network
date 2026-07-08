@@ -2,64 +2,130 @@
 
 {% block content %}
 <section class="hero">
+    <div class="health-orbits" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
     <div class="hero-shell">
         <div class="hero-content">
-            <span class="eyebrow">Emergency response, simplified</span>
-            <h1>Coordinate blood support with speed and confidence.</h1>
-            <p>LifeLink helps hospitals, families, and donors manage urgent blood needs through clear requests, trusted donor records, and real-time operational visibility.</p>
+            <span class="eyebrow">Smart blood emergency network</span>
+            <h1>Donate blood today. Help save lives faster.</h1>
+            <p>LifeLink connects verified donors, hospitals, and urgent requests in one simple platform so lifesaving blood support can move without delay.</p>
             <div class="hero-buttons">
-                <a href="{% url 'create_blood_request' %}" class="btn btn-primary">Request Blood</a>
-                <a href="{% url 'register_donor' %}" class="btn btn-secondary">Become a Donor</a>
+                <a href="{% url 'register_donor' %}" class="btn btn-primary">Become a Donor</a>
+                <a href="{% url 'create_blood_request' %}" class="btn btn-secondary">Request Blood</a>
+            </div>
+            <div class="hero-trust">
+                <span>Verified donor records</span>
+                <span>Hospital-ready requests</span>
+                <span>Real-time visibility</span>
             </div>
         </div>
-        <div class="hero-panel" aria-label="LifeLink network summary">
-            <div class="hero-panel-header">
-                <h3>Network Snapshot</h3>
-                <span class="live-dot">Live</span>
+
+        <div class="hero-visual" aria-label="LifeLink blood support dashboard preview">
+            <div class="pulse-card" aria-hidden="true">
+                <span class="pulse-icon">+</span>
+                <span class="pulse-line"></span>
             </div>
-            <div class="hero-metric">
-                <strong>{{ total_donors }}</strong>
-                <span>Registered donors available for matching</span>
+            <div class="hero-donor-card">
+                <div>
+                    <span class="visual-label">Urgent match</span>
+                    <h3>B+ blood needed</h3>
+                    <p>City Hospital, Shivamogga</p>
+                </div>
+                <span class="blood-drop">B+</span>
             </div>
-            <div class="hero-metric">
-                <strong>{{ active_requests }}</strong>
-                <span>Active blood requests being coordinated</span>
+            <div class="hero-panel">
+                <div class="hero-panel-header">
+                    <h3>Network Snapshot</h3>
+                    <span class="live-dot">Live</span>
+                </div>
+                <div class="hero-metric">
+                    <strong>{{ total_donors }}</strong>
+                    <span>Registered donors</span>
+                </div>
+                <div class="hero-metric">
+                    <strong>{{ active_requests }}</strong>
+                    <span>Active blood requests</span>
+                </div>
+                <div class="hero-metric">
+                    <strong>{{ available_units }}</strong>
+                    <span>Inventory units listed</span>
+                </div>
             </div>
-            <div class="hero-metric">
-                <strong>{{ available_units }}</strong>
-                <span>Blood units listed in current inventory</span>
+            <div class="blood-group-strip" aria-label="Supported blood groups">
+                <span>A+</span>
+                <span>B+</span>
+                <span>AB+</span>
+                <span>O+</span>
             </div>
-        </div>
+        </div> 
     </div>
 </section>
 
-<section class="stats">
-    <div class="card">
+<section class="stats impact-stats" aria-label="LifeLink impact summary">
+    <div class="card stat-card">
         <h2>{{ total_donors }}</h2>
         <p>Registered donors</p>
     </div>
-    <div class="card">
+    <div class="card stat-card">
         <h2>{{ active_requests }}</h2>
-        <p>Active requests</p>
+        <p>Open emergency requests</p>
     </div>
-    <div class="card">
+    <div class="card stat-card">
         <h2>{{ available_units }}</h2>
-        <p>Units available</p>
+        <p>Available inventory units</p>
     </div>
 </section>
 
-<section class="info-section">
-    <div class="info-card">
-        <h3>Trusted by hospitals</h3>
-        <p>Coordinate critical transfusion needs with a secure, visual workflow designed for fast action.</p>
+<section class="action-section">
+    <div class="section-heading">
+        <span class="eyebrow eyebrow-dark">Get started</span>
+        <h2>Choose the support you need.</h2>
+        <p>Simple pathways for donors, patients, families, and hospital teams.</p>
     </div>
-    <div class="info-card">
-        <h3>Fast donor matching</h3>
-        <p>Locate compatible donors by blood group and location to reduce delays in emergency care.</p>
+
+    <div class="action-grid">
+        <a class="action-card action-card-primary" href="{% url 'donor_list' %}">
+            <span>01</span>
+            <h3>Find Donors</h3>
+            <p>Search available donors by blood group and location for faster matching.</p>
+        </a>
+        <a class="action-card" href="{% url 'register_donor' %}">
+            <span>02</span>
+            <h3>Become a Donor</h3>
+            <p>Join the network with your blood type, city, and contact details.</p>
+        </a>
+        <a class="action-card" href="{% url 'create_blood_request' %}">
+            <span>03</span>
+            <h3>Request Blood</h3>
+            <p>Create a clear request with hospital, blood group, and urgency details.</p>
+        </a>
     </div>
-    <div class="info-card">
-        <h3>Clear visibility</h3>
-        <p>Track requests, donor availability, and inventory from a single, professional dashboard.</p>
+</section>
+
+<section class="support-section">
+    <div class="support-panel">
+        <span class="eyebrow eyebrow-dark">Why LifeLink</span>
+        <h2>Built for trusted blood coordination.</h2>
+        <p>Emergency blood support depends on speed, clarity, and reliable information. LifeLink keeps requests, donors, and inventory organized so teams can act with confidence.</p>
+        <div class="support-list">
+            <span>Clear request tracking</span>
+            <span>Location-aware donor search</span>
+            <span>Hospital and inventory visibility</span>
+        </div>
+    </div>
+    <div class="support-card">
+        <div class="support-card-header">
+            <h3>Today&apos;s Priority</h3>
+            <span>Critical</span>
+        </div>
+        <div class="priority-row">
+            <strong>O-</strong>
+            <p>Universal donor blood group requests need fast attention.</p>
+        </div>
+        <a href="{% url 'blood_requests' %}" class="btn btn-primary">View Live Requests</a>
     </div>
 </section>
 
@@ -67,22 +133,25 @@
     <div class="page-header">
         <div>
             <span class="eyebrow eyebrow-dark">How it works</span>
-            <h2>Reliable coordination when every minute matters.</h2>
+            <h2>A clean process for urgent blood support.</h2>
         </div>
-        <p>A simple path from donor registration to urgent support, built for clarity and trust.</p>
+        <p>From donor registration to request updates, each step is designed to be simple and dependable.</p>
     </div>
     <div class="grid">
         <div class="info-card">
-            <h3>1. Register donors</h3>
-            <p>Trusted donors join the network with blood type, location, and contact details.</p>
+            <span class="step-number">01</span>
+            <h3>Register donors</h3>
+            <p>Donors add blood group, availability, location, and contact information.</p>
         </div>
         <div class="info-card">
-            <h3>2. Submit requests</h3>
-            <p>Hospitals and families raise urgent needs with full context for faster action.</p>
+            <span class="step-number">02</span>
+            <h3>Submit requests</h3>
+            <p>Hospitals or families create requests with patient and hospital details.</p>
         </div>
         <div class="info-card">
-            <h3>3. Respond instantly</h3>
-            <p>Matching and updates stay organized so the right support can be mobilized quickly.</p>
+            <span class="step-number">03</span>
+            <h3>Coordinate response</h3>
+            <p>Teams track availability, request status, and inventory from one place.</p>
         </div>
     </div>
 </section>
