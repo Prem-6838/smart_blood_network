@@ -1,0 +1,101 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="current-request-page">
+    {% if blood_request %}
+    <div class="current-request-hero">
+        <div>
+            <span class="eyebrow eyebrow-dark">Blood request details</span>
+            <h1>{{ blood_request.blood_group }} blood needed</h1>
+            <p>Submitted request details from the emergency blood request form.</p>
+        </div>
+        <div class="current-request-blood">{{ blood_request.blood_group }}</div>
+    </div>
+
+    <div class="current-request-layout">
+        <div class="current-request-card current-request-primary">
+            <div class="current-request-card-header">
+                <div>
+                    <span>Patient Details</span>
+                    <h2>{{ blood_request.patient_name }}</h2>
+                </div>
+                <span class="status-badge status-{{ blood_request.status|lower }}">{{ blood_request.status }}</span>
+            </div>
+
+            <div class="current-request-grid">
+                <div>
+                    <span>Blood Group</span>
+                    <strong>{{ blood_request.blood_group }}</strong>
+                </div>
+                <div>
+                    <span>Units Required</span>
+                    <strong>{{ blood_request.units_required }}</strong>
+                </div>
+                <div>
+                    <span>Priority</span>
+                    <strong>{{ blood_request.priority }}</strong>
+                </div>
+                <div>
+                    <span>Requested On</span>
+                    <strong>{{ blood_request.created_at|date:"M d, Y" }}</strong>
+                </div>
+            </div>
+
+            <div class="current-request-reason">
+                <span>Medical Reason</span>
+                <p>{{ blood_request.reason }}</p>
+            </div>
+        </div>
+
+        <div class="current-request-card">
+            <div class="current-request-card-header">
+                <div>
+                    <span>Hospital</span>
+                    <h2>{{ blood_request.hospital.name|default:"Hospital not selected" }}</h2>
+                </div>
+            </div>
+            <div class="current-request-list">
+                <div>
+                    <span>Taluk</span>
+                    <strong>{{ blood_request.city }}</strong>
+                </div>
+                <div>
+                    <span>Hospital Type</span>
+                    <strong>{{ blood_request.hospital.hospital_type|default:"Not added" }}</strong>
+                </div>
+                <div>
+                    <span>Hospital Contact</span>
+                    <strong>{{ blood_request.hospital.contact_number|default:"Not added" }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="current-request-card">
+            <div class="current-request-card-header">
+                <div>
+                    <span>Contact Person</span>
+                    <h2>{{ blood_request.contact_name }}</h2>
+                </div>
+            </div>
+            <div class="current-request-list">
+                <div>
+                    <span>Phone Number</span>
+                    <strong>{{ blood_request.contact_phone }}</strong>
+                </div>
+                <div>
+                    <span>Request Status</span>
+                    <strong>{{ blood_request.status }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="current-request-empty">
+        <span class="eyebrow eyebrow-dark">Blood request details</span>
+        <h1>No blood request yet</h1>
+        <p>When someone submits a blood request, the latest request details will appear here automatically.</p>
+        <a href="{% url 'create_blood_request' %}" class="btn btn-primary">Create Request</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

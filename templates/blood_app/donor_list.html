@@ -1,33 +1,124 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
-<div class="page">
-    <div class="page-header">
+<section class="donor-page page" aria-labelledby="donor-list-heading">
+    <div class="donor-hero">
         <div>
-            <span class="eyebrow eyebrow-dark">Find support</span>
-            <h2>Available Blood Donors</h2>
+            <span class="eyebrow eyebrow-dark">{% if blood_group and city %}Matched donors{% else %}Find support{% endif %}</span>
+            <h2 id="donor-list-heading">{% if blood_group and city %}Matching Donor Profiles{% else %}Available Blood Donors{% endif %}</h2>
+            {% if blood_group and city %}
+            <p>Showing available donors with blood group {{ blood_group }} in {{ city }} for the submitted request.</p>
+            {% else %}
+            <p>Use the filters below to locate donors by blood type and taluk quickly.</p>
+            {% endif %}
         </div>
-        <p>Use the filters below to locate donors by blood type and city quickly.</p>
+        <div class="donor-hero-badge">
+            <span>{{ donors|length }}</span>
+            <strong>{% if blood_group and city %}Matches found{% else %}Available donors{% endif %}</strong>
+        </div>
     </div>
 
-    <form method="get" class="filter-form">
-        <input type="text" name="blood_group" placeholder="Blood Group e.g. O+">
-        <input type="text" name="city" placeholder="City">
-        <button type="submit" class="btn btn-dark">Search</button>
-    </form>
-
-    <div class="grid">
-        {% for donor in donors %}
-        <div class="request-card">
-            <h3>{{ donor.full_name }}</h3>
-            <p class="meta-row"><strong>Blood Group:</strong> <span>{{ donor.blood_group }}</span></p>
-            <p class="meta-row"><strong>City:</strong> <span>{{ donor.city }}</span></p>
-            <p class="meta-row"><strong>Phone:</strong> <span>{{ donor.phone }}</span></p>
-            <p class="meta-row"><strong>Email:</strong> <span>{{ donor.email }}</span></p>
+    {% if not blood_group or not city %}
+    <form method="get" class="donor-filter-form">
+        <div class="donor-filter-field">
+            <label for="blood_group">Blood Group</label>
+            <select id="blood_group" name="blood_group">
+                <option value="">Select Blood Group</option>
+                {% for value, label in blood_groups %}
+                <option value="{{ value }}" {% if blood_group == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
         </div>
+        <div class="donor-filter-field">
+            <label for="city">Taluk</label>
+            <select id="city" name="city">
+                <option value="">Select Taluk</option>
+                {% for district in districts %}
+                <option value="{{ district }}" {% if city == district %}selected{% endif %}>{{ district }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary donor-filter-submit">Search Donors</button>
+    </form>
+    {% endif %}
+
+    <div class="donor-grid">
+        {% for donor in donors %}
+        <article class="donor-card" aria-labelledby="donor-{{ donor.id }}-name">
+            <header class="donor-card-header">
+                <div class="donor-avatar" aria-hidden="true">{{ donor.full_name|first|upper }}</div>
+                <div>
+                    <h3 id="donor-{{ donor.id }}-name">{{ donor.full_name }}</h3>
+                    <span class="donor-location">{{ donor.city }}</span>
+                </div>
+                {% if donor.chat_request %}
+                    <a class="donor-chat-icon" href="{% url 'match_chat' donor.chat_request.id donor.id %}" aria-label="Chat with {{ donor.full_name }}" title="Chat with donor">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M21 14.5a6.5 6.5 0 0 1-6.5 6.5H8l-5 3v-9.5A6.5 6.5 0 0 1 9.5 8h5A6.5 6.5 0 0 1 21 14.5z"></path>
+                            <path d="M8 14h8M8 17h5"></path>
+                        </svg>
+                    </a>
+                {% endif %}
+                <span class="donor-blood-group">{{ donor.blood_group }}</span>
+            </header>
+            <div class="donor-detail-list">
+                <div>
+                    <span>Phone</span>
+                    <strong>{{ donor.phone }}</strong>
+                </div>
+                <div>
+                    <span>Email</span>
+                    <strong>{{ donor.email }}</strong>
+                </div>
+                <div>
+                    <span>Taluk</span>
+                    <strong>{{ donor.city }}</strong>
+                </div>
+                <div>
+                    <span>Status</span>
+                    <strong>{% if donor.is_available %}Available{% else %}Unavailable{% endif %}</strong>
+                </div>
+            </div>
+            <footer class="donor-actions">
+                {% if donor.chat_request %}
+                    <a class="btn btn-primary btn-chat" href="{% url 'match_chat' donor.chat_request.id donor.id %}" aria-label="Chat with {{ donor.full_name }}">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M21 14.5a6.5 6.5 0 0 1-6.5 6.5H8l-5 3v-9.5A6.5 6.5 0 0 1 9.5 8h5A6.5 6.5 0 0 1 21 14.5z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                            <path d="M8 14h8M8 17h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>Chat</span>
+                    </a>
+                {% endif %}
+                {% if donor.phone %}
+                    <a class="btn btn-call" href="tel:{{ donor.phone }}" aria-label="Call {{ donor.full_name }}">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.86 19.86 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.86 19.86 0 0 1 2.09 4.18 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.72c.12.97.37 1.92.73 2.82a2 2 0 0 1-.45 2.11L9.91 9.91a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.9.36 1.85.61 2.82.73A2 2 0 0 1 22 16.92z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>Call</span>
+                </a>
+                {% endif %}
+                {% if donor.email %}
+                    <a class="btn btn-email" href="mailto:{{ donor.email }}" aria-label="Email {{ donor.full_name }}">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M3 8.5v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                            <path d="M21 8.5l-9 6-9-6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>Email</span>
+                </a>
+                {% endif %}
+            </footer>
+        </article>
         {% empty %}
-        <div class="empty-state">No donors found.</div>
+        <div class="empty-state donor-empty-state">
+            {% if blood_group and city %}
+            <h3>No matching donors found</h3>
+            <p>No available donors were found for {{ blood_group }} in {{ city }}. Try widening your filter or checking live requests.</p>
+            {% else %}
+            <h3>No donors found</h3>
+            <p>Try another blood group or taluk to find available donors.</p>
+            {% endif %}
+        </div>
         {% endfor %}
     </div>
-</div>
+</section>
 {% endblock %}

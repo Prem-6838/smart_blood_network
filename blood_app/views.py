@@ -1,16 +1,98 @@
 from django.shortcuts import render
 
 # Create your views here.
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import login as auth_login, logout as auth_logout
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Q
+from django.http import Http404
 from django.http import JsonResponse
-from .models import Donor, BloodRequest, BloodInventory, Hospital
-from .forms import DonorForm, BloodRequestForm
+from django.urls import reverse
+from urllib.parse import urlencode
+from .models import BLOOD_GROUPS, Donor, BloodRequest, BloodInventory, Hospital, UserProfile, MatchConversation, ChatNotification
+from .forms import AccountRegisterForm, AccountProfileForm, DonorForm, BloodRequestForm, UserProfilePhotoForm, ChatMessageForm
 
 
 SHIVAMOGGA_TALUKS = [
     'Shivamogga', 'Bhadravathi', 'Soraba', 'Hosanagar', 'Thirthahalli', 'Sagara'
 ]
+
+
+def is_request_donor_match(blood_request, donor):
+    return (
+        donor.is_available
+        and donor.blood_group == blood_request.blood_group
+        and donor.city.strip().lower() == blood_request.city.strip().lower()
+    )
+
+
+def get_conversation_users(conversation):
+    donor_user = User.objects.filter(
+        Q(username=conversation.donor.phone) | Q(email__iexact=conversation.donor.email)
+    ).first()
+    requester_user = User.objects.filter(username=conversation.blood_request.contact_phone).first()
+    return {
+        'Donor': donor_user,
+        'Requester': requester_user,
+    }
+
+
+def get_participant_role(user, blood_request, donor):
+    if not user.is_authenticated:
+        return None
+    if user.is_staff or user.is_superuser:
+        return 'Coordinator'
+    if user.username == donor.phone or (user.email and user.email.lower() == donor.email.lower()):
+        return 'Donor'
+    if user.username == blood_request.contact_phone:
+        return 'Requester'
+    return None
+
+
+def notify_conversation_participants(conversation, message, sender_user):
+    participant_users = get_conversation_users(conversation)
+    recipients = [
+        participant
+        for participant in participant_users.values()
+        if participant is not None and participant != sender_user
+    ]
+    for recipient in recipients:
+        ChatNotification.objects.create(
+            user=recipient,
+            conversation=conversation,
+            message=message,
+            title=f"New message from {message.sender_name}",
+            body=f"{conversation.blood_request.blood_group} request chat in {conversation.blood_request.city}",
+        )
+
+
+def get_user_matching_donor(user, blood_request):
+    if not user.is_authenticated:
+        return None
+
+    donor_query = Q(phone=user.username)
+    if user.email:
+        donor_query |= Q(email__iexact=user.email)
+
+    return Donor.objects.filter(
+        donor_query,
+        is_available=True,
+        blood_group=blood_request.blood_group,
+        city__iexact=blood_request.city,
+    ).first()
+
+
+def get_user_matching_request(user, donor):
+    if not user.is_authenticated:
+        return None
+
+    return BloodRequest.objects.filter(
+        contact_phone=user.username,
+        blood_group=donor.blood_group,
+        city__iexact=donor.city,
+    ).order_by('-created_at').first()
 
 
 def home(request):
@@ -19,14 +101,108 @@ def home(request):
     available_units = BloodInventory.objects.aggregate(
         total=Sum('units_available')
     )['total'] or 0
+    pending_requests = BloodRequest.objects.filter(status='Pending').select_related('hospital')
+    urgent_request = (
+        pending_requests.order_by('-created_at').first()
+        or BloodRequest.objects.select_related('hospital').order_by('-created_at').first()
+    )
+    priority_request = (
+        pending_requests.filter(priority='Critical').order_by('-created_at').first()
+        or pending_requests.filter(priority='Urgent').order_by('-created_at').first()
+        or pending_requests.order_by('-created_at').first()
+        or urgent_request
+    )
 
     return render(request, 'blood_app/home.html', {
         'total_donors': total_donors,
         'active_requests': active_requests,
         'available_units': available_units,
+        'urgent_request': urgent_request,
+        'priority_request': priority_request,
     })
 
 
+def account_register(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    if request.method == 'POST':
+        form = AccountRegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            auth_login(request, user)
+            return redirect('home')
+    else:
+        form = AccountRegisterForm()
+
+    return render(request, 'blood_app/account_register.html', {'form': form})
+
+
+def account_login(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    next_url = request.GET.get('next') or request.POST.get('next') or reverse('home')
+
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            auth_login(request, form.get_user())
+            return redirect(next_url)
+    else:
+        form = AuthenticationForm()
+
+    return render(request, 'blood_app/account_login.html', {
+        'form': form,
+        'next': next_url,
+    })
+
+
+def account_logout(request):
+    auth_logout(request)
+    return redirect('home')
+
+
+@login_required(login_url='account_login')
+def user_profile(request):
+    user = request.user
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+
+    account_form = AccountProfileForm(user=user, profile=profile)
+    photo_form = UserProfilePhotoForm(instance=profile)
+    is_editing = False
+
+    if request.method == 'POST' and request.POST.get('form_type') == 'profile':
+        is_editing = True
+        account_form = AccountProfileForm(request.POST, user=user, profile=profile)
+        photo_form = UserProfilePhotoForm(request.POST, request.FILES, instance=profile)
+        if account_form.is_valid() and photo_form.is_valid():
+            user = account_form.save()
+            if request.FILES.get('photo'):
+                photo_form.save()
+            return redirect('user_profile')
+
+    phone = user.username
+    full_name = user.get_full_name() or user.first_name or 'LifeLink User'
+    donor_records = Donor.objects.filter(Q(email__iexact=user.email) | Q(phone=phone)).order_by('-created_at')
+    request_records = BloodRequest.objects.filter(contact_phone=phone).order_by('-created_at')
+
+    return render(request, 'blood_app/user_profile.html', {
+        'full_name': full_name,
+        'phone': phone,
+        'profile': profile,
+        'account_form': account_form,
+        'photo_form': photo_form,
+        'is_editing': is_editing,
+        'donor_records': donor_records,
+        'request_records': request_records,
+        'donor_count': donor_records.count(),
+        'request_count': request_records.count(),
+        'active_request_count': request_records.filter(status='Pending').count(),
+    })
+
+
+@login_required(login_url='account_login')
 def register_donor(request):
     if request.method == 'POST':
         form = DonorForm(request.POST)
@@ -39,9 +215,21 @@ def register_donor(request):
     return render(request, 'blood_app/register_donor.html', {'form': form})
 
 
+def donor_terms(request):
+    return render(request, 'blood_app/donor_terms.html')
+
+
+@login_required(login_url='account_login')
 def create_blood_request(request):
     district = request.GET.get('district') or request.POST.get('district')
-    form = BloodRequestForm(request.POST or None, initial={'district': district} if district else None)
+    form_data = None
+
+    if request.method == 'POST':
+        form_data = request.POST.copy()
+        if district:
+            form_data['city'] = district
+
+    form = BloodRequestForm(form_data, initial={'district': district, 'city': district} if district else None)
 
     if district:
         form.fields['hospital'].queryset = Hospital.objects.filter(city__icontains=district).order_by('name')
@@ -49,8 +237,13 @@ def create_blood_request(request):
 
     if request.method == 'POST':
         if form.is_valid():
-            form.save()
-            return redirect('blood_requests')
+            blood_request = form.save()
+            query = urlencode({
+                'blood_group': blood_request.blood_group,
+                'city': blood_request.city,
+                'matched_request': blood_request.id,
+            })
+            return redirect(f"{reverse('donor_list')}?{query}")
 
     hospitals_by_district = {}
     for district_name in SHIVAMOGGA_TALUKS:
@@ -97,13 +290,67 @@ def hospital_autocomplete(request):
 
 
 def blood_requests(request):
-    requests = BloodRequest.objects.all().order_by('-created_at')
-    return render(request, 'blood_app/blood_requests.html', {'requests': requests})
+    blood_group = request.GET.get('blood_group', '').strip()
+    city = request.GET.get('city', '').strip()
+    requests = BloodRequest.objects.select_related('hospital')
+
+    if blood_group:
+        requests = requests.filter(blood_group=blood_group)
+
+    if city:
+        requests = requests.filter(city__icontains=city)
+
+    requests = requests.order_by('-created_at')
+    for blood_request in requests:
+        blood_request.matched_donor_count = Donor.objects.filter(
+            is_available=True,
+            blood_group=blood_request.blood_group,
+            city__iexact=blood_request.city,
+        ).count()
+        blood_request.current_user_donor = get_user_matching_donor(request.user, blood_request)
+        blood_request.user_is_requester = (
+            request.user.is_authenticated and request.user.username == blood_request.contact_phone
+        )
+
+    return render(request, 'blood_app/blood_requests.html', {
+        'requests': requests,
+        'total_requests': requests.count(),
+        'pending_requests': requests.filter(status='Pending').count(),
+        'approved_requests': requests.filter(status='Approved').count(),
+        'completed_requests': requests.filter(status='Completed').count(),
+        'blood_group': blood_group,
+        'city': city,
+        'blood_groups': BLOOD_GROUPS,
+        'districts': SHIVAMOGGA_TALUKS,
+    })
+
+
+def current_blood_request(request):
+    blood_request = (
+        BloodRequest.objects.filter(status='Pending').select_related('hospital').order_by('-created_at').first()
+        or BloodRequest.objects.select_related('hospital').order_by('-created_at').first()
+    )
+
+    return render(request, 'blood_app/current_blood_request.html', {
+        'blood_request': blood_request,
+    })
+
+
+def blood_request_detail(request, request_id):
+    blood_request = get_object_or_404(
+        BloodRequest.objects.select_related('hospital'),
+        id=request_id,
+    )
+
+    return render(request, 'blood_app/current_blood_request.html', {
+        'blood_request': blood_request,
+    })
 
 
 def donor_list(request):
     blood_group = request.GET.get('blood_group')
     city = request.GET.get('city')
+    matched_request = request.GET.get('matched_request')
 
     donors = Donor.objects.filter(is_available=True)
 
@@ -120,7 +367,96 @@ def donor_list(request):
 
         donors = donors.filter(donor_query)
 
-    return render(request, 'blood_app/donor_list.html', {'donors': donors})
+    matched_blood_request = None
+    if matched_request:
+        matched_blood_request = get_object_or_404(BloodRequest, id=matched_request)
+
+    for donor in donors:
+        donor.chat_request = None
+        if matched_blood_request and request.user.is_authenticated:
+            user_matches_donor = (
+                request.user.username == donor.phone
+                or (request.user.email and request.user.email.lower() == donor.email.lower())
+            )
+            user_matches_requester = request.user.username == matched_blood_request.contact_phone
+            if user_matches_donor or user_matches_requester:
+                donor.chat_request = matched_blood_request
+
+        if donor.chat_request is None:
+            donor.chat_request = get_user_matching_request(request.user, donor)
+
+    return render(request, 'blood_app/donor_list.html', {
+        'donors': donors,
+        'blood_group': blood_group or '',
+        'city': city or '',
+        'blood_groups': BLOOD_GROUPS,
+        'districts': SHIVAMOGGA_TALUKS,
+        'matched_request': matched_request,
+        'matched_blood_request': matched_blood_request,
+    })
+
+
+@login_required(login_url='account_login')
+def match_chat(request, request_id, donor_id):
+    blood_request = get_object_or_404(
+        BloodRequest.objects.select_related('hospital'),
+        id=request_id,
+    )
+    donor = get_object_or_404(Donor, id=donor_id)
+
+    if not is_request_donor_match(blood_request, donor):
+        raise Http404('Chat is available only for matching donor and request profiles.')
+
+    participant_role = get_participant_role(request.user, blood_request, donor)
+    if not participant_role:
+        raise Http404('Chat is available only to the matched donor, requester, or coordinator account.')
+
+    conversation, _ = MatchConversation.objects.get_or_create(
+        blood_request=blood_request,
+        donor=donor,
+    )
+    ChatNotification.objects.filter(
+        user=request.user,
+        conversation=conversation,
+        is_read=False,
+    ).update(is_read=True)
+
+    if request.method == 'POST':
+        form = ChatMessageForm(request.POST, user=request.user)
+        if form.is_valid():
+            chat_message = form.save(commit=False)
+            chat_message.conversation = conversation
+            chat_message.sender_name = request.user.get_full_name() or request.user.first_name or request.user.username
+            chat_message.sender_role = participant_role
+            chat_message.save()
+            conversation.save(update_fields=['updated_at'])
+            notify_conversation_participants(conversation, chat_message, request.user)
+            return redirect('match_chat', request_id=blood_request.id, donor_id=donor.id)
+    else:
+        form = ChatMessageForm(user=request.user)
+
+    return render(request, 'blood_app/match_chat.html', {
+        'blood_request': blood_request,
+        'donor': donor,
+        'conversation': conversation,
+        'messages': conversation.messages.all(),
+        'form': form,
+        'participant_role': participant_role,
+        'chat_partner_name': blood_request.contact_name if participant_role == 'Donor' else donor.full_name,
+    })
+
+
+@login_required(login_url='account_login')
+def notifications(request):
+    user_notifications = ChatNotification.objects.filter(user=request.user).select_related(
+        'conversation__blood_request',
+        'conversation__donor',
+        'message',
+    )
+    return render(request, 'blood_app/notifications.html', {
+        'notifications': user_notifications,
+        'unread_count': user_notifications.filter(is_read=False).count(),
+    })
 
 
 def karnataka_hospitals(request):

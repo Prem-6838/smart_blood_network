@@ -1,0 +1,47 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="form-page">
+    <div class="form-backdrop" aria-hidden="true">
+        <span class="health-bubble bubble-one"></span>
+        <span class="health-bubble bubble-two"></span>
+        <span class="health-bubble bubble-three"></span>
+        <span class="health-cross cross-one">+</span>
+        <span class="health-pulse pulse-one"></span>
+    </div>
+
+    <div class="page terms-page">
+        <div class="page-header">
+            <div>
+                <span class="eyebrow eyebrow-dark">Donor consent</span>
+                <h2>Blood Donation Terms and Conditions</h2>
+            </div>
+            <p>Please read these terms before registering as a donor in the LifeLink network.</p>
+        </div>
+
+        <div class="terms-card">
+            <h3>1. Donor eligibility</h3>
+            <p>You confirm that the information you provide is accurate and that you meet basic blood donation eligibility requirements, including appropriate age, health condition, and donation interval.</p>
+
+            <h3>2. Medical fitness</h3>
+            <p>Final donation approval must be decided by qualified medical staff. LifeLink does not replace professional medical screening, hospital rules, or blood bank safety checks.</p>
+
+            <h3>3. Contact permission</h3>
+            <p>By registering, you allow hospitals, coordinators, or approved request handlers to contact you for urgent blood donation needs using the contact details you provide.</p>
+
+            <h3>4. Privacy and responsible use</h3>
+            <p>Your donor details should be used only for blood support coordination. Do not misuse contact information, share private details unnecessarily, or contact donors for unrelated purposes.</p>
+
+            <h3>5. Voluntary donation</h3>
+            <p>Blood donation is voluntary. You may decline a request if you are unavailable, unwell, recently donated, or advised not to donate by a medical professional.</p>
+
+            <h3>6. Emergency guidance</h3>
+            <p>For critical medical emergencies, contact the nearest hospital, blood bank, or emergency service immediately. LifeLink is a coordination platform and not an emergency medical service.</p>
+
+            <div class="terms-actions">
+                <a href="{% url 'register_donor' %}" class="btn btn-primary">Back to Donor Registration</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

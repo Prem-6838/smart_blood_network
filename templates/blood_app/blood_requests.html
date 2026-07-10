@@ -1,31 +1,120 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
-<div class="page">
-    <div class="page-header">
+<section class="donor-page requests-page-v2" aria-labelledby="requests-heading">
+    <header class="donor-hero requests-hero-v2">
         <div>
             <span class="eyebrow eyebrow-dark">Request queue</span>
-            <h2>Live Blood Requests</h2>
+            <h2 id="requests-heading">{% if blood_group and city %}Matching Blood Requests{% else %}Live Blood Requests{% endif %}</h2>
+            {% if blood_group and city %}
+            <p>Showing blood requests for {{ blood_group }} in {{ city }}.</p>
+            {% else %}
+            <p>Use the filters below to locate requests by blood group and taluk quickly.</p>
+            {% endif %}
         </div>
-        <p>Track active needs, patient details, urgency, and fulfillment progress in one place.</p>
-    </div>
+        <div class="donor-hero-badge requests-hero-badge-v2">
+            <span>{{ total_requests }}</span>
+            <strong>{% if blood_group or city %}Matches found{% else %}Total requests{% endif %}</strong>
+        </div>
+    </header>
 
-    <div class="grid">
-        {% for request in requests %}
-        <div class="request-card">
-            <h3>{{ request.blood_group }} Blood Needed</h3>
-            <p class="meta-row"><strong>Patient:</strong> <span>{{ request.patient_name }}</span></p>
-            <p class="meta-row"><strong>Units:</strong> <span>{{ request.units_required }}</span></p>
-            <p class="meta-row"><strong>City:</strong> <span>{{ request.city }}</span></p>
-            <p class="meta-row"><strong>Priority:</strong> <span>{{ request.priority }}</span></p>
-            <p class="meta-row"><strong>Status:</strong> <span class="status-badge status-{{ request.status|lower }}">{{ request.status }}</span></p>
-            <p class="meta-row"><strong>Contact:</strong> <span>{{ request.contact_phone }}</span></p>
-            <p><strong>Reason:</strong> {{ request.reason }}</p>
-            <a href="{% url 'update_request_status' request.id %}" class="btn btn-primary">Update Status</a>
+    <form method="get" class="donor-filter-form requests-filter-v2">
+        <div class="donor-filter-field">
+            <label for="blood_group">Blood Group</label>
+            <select id="blood_group" name="blood_group">
+                <option value="">Select Blood Group</option>
+                {% for value, label in blood_groups %}
+                <option value="{{ value }}" {% if blood_group == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
         </div>
+        <div class="donor-filter-field">
+            <label for="city">Taluk</label>
+            <select id="city" name="city">
+                <option value="">Select Taluk</option>
+                {% for district in districts %}
+                <option value="{{ district }}" {% if city == district %}selected{% endif %}>{{ district }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary donor-filter-submit">Search Requests</button>
+        {% if blood_group or city %}
+        <a href="{% url 'blood_requests' %}" class="btn btn-outline donor-filter-submit">Clear</a>
+        {% endif %}
+    </form>
+
+    <div class="donor-grid requests-board-v2">
+        {% for request in requests %}
+        <article class="donor-card request-card-v2 priority-{{ request.priority|lower }}" aria-labelledby="request-{{ request.id }}-title">
+            <header class="donor-card-header request-card-v2-header">
+                <div class="donor-avatar request-blood-badge-v2" aria-hidden="true">{{ request.blood_group }}</div>
+                <div>
+                    <span class="request-kicker-v2">{{ request.priority }} priority</span>
+                    <h3 id="request-{{ request.id }}-title">{{ request.blood_group }} Blood Needed</h3>
+                    <span class="donor-location">{{ request.hospital.name|default:"Hospital not selected" }}{% if request.city %}, {{ request.city }}{% endif %}</span>
+                </div>
+                <span class="donor-blood-group status-badge status-{{ request.status|lower }}">{{ request.status }}</span>
+            </header>
+
+            <div class="donor-detail-list request-details-grid-v2">
+                <div>
+                    <span>Patient</span>
+                    <strong>{{ request.patient_name }}</strong>
+                </div>
+                <div>
+                    <span>Units</span>
+                    <strong>{{ request.units_required }}</strong>
+                </div>
+                <div>
+                    <span>Contact</span>
+                    <strong>{{ request.contact_phone }}</strong>
+                </div>
+                <div>
+                    <span>Taluk</span>
+                    <strong>{{ request.city }}</strong>
+                </div>
+                <div>
+                    <span>Matched donors</span>
+                    <strong>{{ request.matched_donor_count }}</strong>
+                </div>
+            </div>
+
+            <div class="request-reason-v2">
+                <span>Reason</span>
+                <p>{{ request.reason }}</p>
+            </div>
+
+            <footer class="donor-actions request-actions-v2">
+                {% if request.current_user_donor %}
+                <a href="{% url 'match_chat' request.id request.current_user_donor.id %}" class="btn btn-primary btn-chat" aria-label="Chat about {{ request.blood_group }} request">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M21 14.5a6.5 6.5 0 0 1-6.5 6.5H8l-5 3v-9.5A6.5 6.5 0 0 1 9.5 8h5A6.5 6.5 0 0 1 21 14.5z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                        <path d="M8 14h8M8 17h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Chat</span>
+                </a>
+                {% elif request.user_is_requester %}
+                <a href="{% url 'donor_list' %}?blood_group={{ request.blood_group|urlencode }}&city={{ request.city|urlencode }}&matched_request={{ request.id }}" class="btn btn-primary btn-chat" aria-label="Open matched donor chats">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M21 14.5a6.5 6.5 0 0 1-6.5 6.5H8l-5 3v-9.5A6.5 6.5 0 0 1 9.5 8h5A6.5 6.5 0 0 1 21 14.5z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                        <path d="M8 14h8M8 17h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Chats</span>
+                </a>
+                {% else %}
+                <a href="{% url 'donor_list' %}?blood_group={{ request.blood_group|urlencode }}&city={{ request.city|urlencode }}&matched_request={{ request.id }}" class="btn btn-primary">View Matched Donors</a>
+                {% endif %}
+                <a href="{% url 'blood_request_detail' request.id %}" class="btn btn-outline">View Details</a>
+                <a href="{% url 'update_request_status' request.id %}" class="btn btn-outline">Update Status</a>
+            </footer>
+        </article>
         {% empty %}
-        <div class="empty-state">No blood requests found.</div>
+        <div class="empty-state requests-empty-v2">
+            <h2>No blood requests found</h2>
+            <p>Create a request when emergency blood support is needed.</p>
+            <a href="{% url 'create_blood_request' %}" class="btn btn-primary">Create Request</a>
+        </div>
         {% endfor %}
     </div>
-</div>
+</section>
 {% endblock %}

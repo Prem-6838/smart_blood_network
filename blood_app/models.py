@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db import models
 
 # Create your models here.
@@ -57,6 +58,16 @@ class Donor(models.Model):
         return f"{self.full_name} - {self.blood_group}"
 
 
+class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    age = models.PositiveIntegerField(blank=True, null=True)
+    photo = models.ImageField(upload_to='profile_photos/', blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} profile"
+
+
 class Hospital(models.Model):
     name = models.CharField(max_length=150)
     city = models.CharField(max_length=100)
@@ -94,3 +105,53 @@ class BloodRequest(models.Model):
 
     def __str__(self):
         return f"{self.patient_name} needs {self.blood_group}"
+
+
+class MatchConversation(models.Model):
+    blood_request = models.ForeignKey(BloodRequest, on_delete=models.CASCADE, related_name='match_conversations')
+    donor = models.ForeignKey(Donor, on_delete=models.CASCADE, related_name='match_conversations')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('blood_request', 'donor')
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f"{self.blood_request.blood_group} match: {self.donor.full_name}"
+
+
+class ChatMessage(models.Model):
+    SENDER_CHOICES = [
+        ('Requester', 'Requester'),
+        ('Donor', 'Donor'),
+        ('Coordinator', 'Coordinator'),
+    ]
+
+    conversation = models.ForeignKey(MatchConversation, on_delete=models.CASCADE, related_name='messages')
+    sender_name = models.CharField(max_length=100)
+    sender_role = models.CharField(max_length=20, choices=SENDER_CHOICES)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.sender_role} message from {self.sender_name}"
+
+
+class ChatNotification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chat_notifications')
+    conversation = models.ForeignKey(MatchConversation, on_delete=models.CASCADE, related_name='notifications')
+    message = models.ForeignKey(ChatMessage, on_delete=models.CASCADE, related_name='notifications', null=True, blank=True)
+    title = models.CharField(max_length=140)
+    body = models.CharField(max_length=240)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} for {self.user.username}"
