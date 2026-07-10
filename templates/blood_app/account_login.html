@@ -1,0 +1,65 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="form-backdrop" aria-hidden="true">
+        <span class="health-bubble bubble-one"></span>
+        <span class="health-bubble bubble-two"></span>
+        <span class="health-bubble bubble-three"></span>
+        <span class="health-cross cross-one">+</span>
+        <span class="health-pulse pulse-one"></span>
+    </div>
+
+    <div class="auth-shell auth-shell-standard auth-shell-login">
+        <div class="auth-info-panel">
+            <a class="auth-brand" href="{% url 'home' %}">LifeLink</a>
+            <span class="eyebrow eyebrow-dark">Welcome back</span>
+            <h1>Login to your workspace.</h1>
+            <p>Continue managing donor discovery, request updates, and hospital-ready blood coordination.</p>
+            <div class="auth-benefits">
+                <div>
+                    <strong>01</strong>
+                    <span>Secure session</span>
+                </div>
+                <div>
+                    <strong>02</strong>
+                    <span>Live request access</span>
+                </div>
+                <div>
+                    <strong>03</strong>
+                    <span>Donor matching tools</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-card auth-card-standard login-card">
+            <div class="auth-card-header">
+                <span class="auth-step">Account login</span>
+                <h2>Login</h2>
+                <p>Enter your username and password.</p>
+            </div>
+
+            <form method="post" class="standard-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {{ form.non_field_errors }}
+
+                <div class="form-group">
+                    <label for="{{ form.username.id_for_label }}">Phone Number</label>
+                    {{ form.username.errors }}
+                    {{ form.username }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password.errors }}
+                    {{ form.password }}
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit">Login</button>
+            </form>
+
+            <p class="auth-switch">New to LifeLink? <a href="{% url 'account_register' %}">Create an account</a></p>
+        </div>
+    </div>
+</section>
+{% endblock %}

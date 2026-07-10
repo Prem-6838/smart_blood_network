@@ -1,0 +1,181 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="whatsapp-chat-page" aria-labelledby="match-chat-heading">
+    <div class="whatsapp-shell">
+        <aside class="whatsapp-context" aria-label="Match details">
+            <a class="whatsapp-back" href="{% url 'donor_list' %}?blood_group={{ blood_request.blood_group|urlencode }}&city={{ blood_request.city|urlencode }}&matched_request={{ blood_request.id }}">
+                <span aria-hidden="true">&larr;</span>
+                <span>Back to matches</span>
+            </a>
+
+            <div class="whatsapp-context-card">
+                <span class="eyebrow eyebrow-dark">Verified match</span>
+                <h2>{{ blood_request.blood_group }} Blood Request</h2>
+                <p>{{ blood_request.hospital.name|default:"Hospital not selected" }}{% if blood_request.city %}, {{ blood_request.city }}{% endif %}</p>
+                <div class="whatsapp-match-grid">
+                    <div>
+                        <span>Patient</span>
+                        <strong>{{ blood_request.patient_name }}</strong>
+                    </div>
+                    <div>
+                        <span>Units</span>
+                        <strong>{{ blood_request.units_required }}</strong>
+                    </div>
+                    <div>
+                        <span>Priority</span>
+                        <strong>{{ blood_request.priority }}</strong>
+                    </div>
+                    <div>
+                        <span>Status</span>
+                        <strong>{{ blood_request.status }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="whatsapp-context-card">
+                <span class="eyebrow eyebrow-dark">Donor profile</span>
+                <div class="whatsapp-profile-row">
+                    <div class="whatsapp-avatar">{{ donor.full_name|first|upper }}</div>
+                    <div>
+                        <h3>{{ donor.full_name }}</h3>
+                        <p>{{ donor.blood_group }} | {{ donor.city }}</p>
+                    </div>
+                </div>
+                <div class="whatsapp-match-grid">
+                    <div>
+                        <span>Phone</span>
+                        <strong>{{ donor.phone }}</strong>
+                    </div>
+                    <div>
+                        <span>Availability</span>
+                        <strong>{% if donor.is_available %}Available{% else %}Unavailable{% endif %}</strong>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="whatsapp-chat-window">
+            <header class="whatsapp-chat-header">
+                <div class="whatsapp-profile-row">
+                    <div class="whatsapp-avatar whatsapp-avatar-active">{{ chat_partner_name|first|upper }}</div>
+                    <div>
+                        <h1 id="match-chat-heading">{{ chat_partner_name }}</h1>
+                        <p>{{ blood_request.blood_group }} match | {{ blood_request.city }} | Sending as {{ participant_role }}</p>
+                    </div>
+                </div>
+                <div class="whatsapp-header-actions" aria-label="Chat actions">
+                    {% if donor.phone %}
+                    <a href="tel:{{ donor.phone }}" aria-label="Call donor" title="Call">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.86 19.86 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.86 19.86 0 0 1 2.09 4.18 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.72c.12.97.37 1.92.73 2.82a2 2 0 0 1-.45 2.11L9.91 9.91a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.9.36 1.85.61 2.82.73A2 2 0 0 1 22 16.92z"></path>
+                        </svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <div class="whatsapp-thread" aria-live="polite">
+                <div class="whatsapp-date-chip">Secure match conversation</div>
+                {% for message in messages %}
+                <article class="whatsapp-bubble role-{{ message.sender_role|lower }}{% if message.sender_role == participant_role %} is-own{% endif %}">
+                    <div class="whatsapp-bubble-name">{{ message.sender_name }} <span>{{ message.sender_role }}</span></div>
+                    <p>{{ message.message }}</p>
+                    <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"H:i" }}</time>
+                </article>
+                {% empty %}
+                <div class="whatsapp-empty">
+                    <h3>No messages yet</h3>
+                    <p>Start the conversation with donor availability, hospital arrival time, or confirmation details.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <form method="post" class="whatsapp-compose">
+                {% csrf_token %}
+                <div class="emoji-picker-panel" id="emoji-picker-panel" hidden>
+                    <div class="emoji-picker-header">
+                        <strong>Emojis</strong>
+                        <span>Tap to add</span>
+                    </div>
+                    <div class="emoji-picker-grid" aria-label="Emoji picker">
+                        <button type="button">😀</button><button type="button">😃</button><button type="button">😄</button><button type="button">😁</button><button type="button">😆</button><button type="button">😅</button><button type="button">😂</button><button type="button">🤣</button>
+                        <button type="button">😊</button><button type="button">😇</button><button type="button">🙂</button><button type="button">😉</button><button type="button">😍</button><button type="button">🥰</button><button type="button">😘</button><button type="button">😎</button>
+                        <button type="button">🤔</button><button type="button">😐</button><button type="button">😔</button><button type="button">😢</button><button type="button">😭</button><button type="button">😡</button><button type="button">😤</button><button type="button">😴</button>
+                        <button type="button">🙏</button><button type="button">👍</button><button type="button">👎</button><button type="button">👏</button><button type="button">🤝</button><button type="button">💪</button><button type="button">👌</button><button type="button">✌️</button>
+                        <button type="button">❤️</button><button type="button">🩸</button><button type="button">💉</button><button type="button">🏥</button><button type="button">🚑</button><button type="button">📍</button><button type="button">📞</button><button type="button">✅</button>
+                        <button type="button">⏰</button><button type="button">⚠️</button><button type="button">❗</button><button type="button">💬</button><button type="button">📌</button><button type="button">📝</button><button type="button">🚗</button><button type="button">🌟</button>
+                    </div>
+                </div>
+                <div class="whatsapp-message-field">
+                    <button class="emoji-toggle" type="button" aria-expanded="false" aria-controls="emoji-picker-panel" aria-label="Open emoji picker" title="Emoji">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M8.5 10h.01M15.5 10h.01"></path>
+                            <path d="M8 14c1 1.5 2.3 2.2 4 2.2s3-.7 4-2.2"></path>
+                        </svg>
+                    </button>
+                    <label class="sr-only" for="{{ form.message.id_for_label }}">Message</label>
+                    {{ form.message }}
+                    <button type="submit" aria-label="Send message" title="Send message">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M22 2 11 13"></path>
+                            <path d="m22 2-7 20-4-9-9-4 20-7z"></path>
+                        </svg>
+                    </button>
+                </div>
+                {{ form.message.errors }}
+            </form>
+        </div>
+    </div>
+</section>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const picker = document.getElementById('emoji-picker-panel');
+        const toggle = document.querySelector('.emoji-toggle');
+        const messageInput = document.getElementById('{{ form.message.id_for_label }}');
+        const thread = document.querySelector('.whatsapp-thread');
+
+        if (!picker || !toggle || !messageInput) {
+            return;
+        }
+
+        if (thread) {
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        messageInput.focus({ preventScroll: true });
+
+        toggle.addEventListener('click', function () {
+            const isHidden = picker.hasAttribute('hidden');
+            picker.toggleAttribute('hidden', !isHidden);
+            toggle.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+            if (isHidden) {
+                messageInput.focus();
+            }
+        });
+
+        picker.querySelectorAll('button').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const emoji = button.textContent;
+                const start = messageInput.selectionStart || 0;
+                const end = messageInput.selectionEnd || 0;
+                const value = messageInput.value;
+                messageInput.value = value.slice(0, start) + emoji + value.slice(end);
+                const cursorPosition = start + emoji.length;
+                messageInput.focus();
+                messageInput.setSelectionRange(cursorPosition, cursorPosition);
+                picker.setAttribute('hidden', '');
+                toggle.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!picker.contains(event.target) && !toggle.contains(event.target)) {
+                picker.setAttribute('hidden', '');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+</script>
+{% endblock %}

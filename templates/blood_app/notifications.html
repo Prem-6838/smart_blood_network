@@ -1,0 +1,47 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="notifications-page page" aria-labelledby="notifications-heading">
+    <header class="notifications-hero">
+        <div>
+            <span class="eyebrow eyebrow-dark">Message alerts</span>
+            <h2 id="notifications-heading">Notifications</h2>
+            <p>Chat updates from matched donors and blood requesters appear here.</p>
+        </div>
+        <div class="notifications-badge">
+            <span>{{ unread_count }}</span>
+            <strong>Unread</strong>
+        </div>
+    </header>
+
+    <div class="notifications-list">
+        {% for notification in notifications %}
+        <article class="notification-card {% if not notification.is_read %}is-unread{% endif %}">
+            <div class="notification-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
+                </svg>
+            </div>
+            <div>
+                <header class="notification-card-header">
+                    <h3>{{ notification.title }}</h3>
+                    <span>{{ notification.created_at|date:"M d, H:i" }}</span>
+                </header>
+                <p>{{ notification.body }}</p>
+                <div class="notification-meta">
+                    <span>{{ notification.conversation.donor.full_name }}</span>
+                    <span>{{ notification.conversation.blood_request.blood_group }}</span>
+                    <span>{{ notification.conversation.blood_request.city }}</span>
+                </div>
+            </div>
+            <a class="btn btn-primary" href="{% url 'match_chat' notification.conversation.blood_request.id notification.conversation.donor.id %}">Open Chat</a>
+        </article>
+        {% empty %}
+        <div class="notification-empty">
+            <h3>No notifications yet</h3>
+            <p>When a matched donor or requester sends a message, the alert will appear here.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

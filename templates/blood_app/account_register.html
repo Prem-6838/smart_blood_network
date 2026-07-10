@@ -1,0 +1,101 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="form-backdrop" aria-hidden="true">
+        <span class="health-bubble bubble-one"></span>
+        <span class="health-bubble bubble-two"></span>
+        <span class="health-bubble bubble-three"></span>
+        <span class="health-cross cross-one">+</span>
+        <span class="health-pulse pulse-one"></span>
+    </div>
+
+    <div class="auth-shell auth-shell-standard">
+        <div class="auth-info-panel">
+            <a class="auth-brand" href="{% url 'home' %}">LifeLink</a>
+            <span class="eyebrow eyebrow-dark">Secure access</span>
+            <h1>Create your LifeLink account.</h1>
+            <p>Use one account to coordinate blood requests, find donors, and support urgent hospital workflows.</p>
+            <div class="auth-benefits">
+                <div>
+                    <strong>01</strong>
+                    <span>Verified account access</span>
+                </div>
+                <div>
+                    <strong>02</strong>
+                    <span>Fast donor coordination</span>
+                </div>
+                <div>
+                    <strong>03</strong>
+                    <span>Emergency-ready request flow</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-card auth-card-standard">
+            <div class="auth-card-header">
+                <span class="auth-step">Account setup</span>
+                <h2>Register</h2>
+                <p>Fill in your account details below.</p>
+            </div>
+
+            <form method="post" class="standard-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                <div class="form-grid">
+                    <div class="form-group field-wide">
+                        <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+                        {{ form.full_name.errors }}
+                        {{ form.full_name }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.age.id_for_label }}">Age</label>
+                        {{ form.age.errors }}
+                        {{ form.age }}
+                    </div>
+                    <div class="form-group field-wide">
+                        <label for="{{ form.email.id_for_label }}">Gmail</label>
+                        {{ form.email.errors }}
+                        {{ form.email }}
+                    </div>
+                    <div class="form-group field-wide">
+                        <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+                        {{ form.phone.errors }}
+                        {{ form.phone }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1.errors }}
+                        {{ form.password1 }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
+                        {{ form.password2.errors }}
+                        {{ form.password2 }}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit">Create Account</button>
+            </form>
+
+            <p class="auth-switch">Already have an account? <a href="{% url 'account_login' %}">Login</a></p>
+        </div>
+    </div>
+</section>
+
+<script>
+    const ageInput = document.getElementById('{{ form.age.id_for_label }}');
+    const phoneInput = document.getElementById('{{ form.phone.id_for_label }}');
+    if (ageInput) {
+        ageInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 3);
+        });
+    }
+    if (phoneInput) {
+        phoneInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 10);
+        });
+    }
+</script>
+{% endblock %}

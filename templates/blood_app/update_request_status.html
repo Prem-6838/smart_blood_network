@@ -1,6 +1,15 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
+<section class="form-page">
+    <div class="form-backdrop" aria-hidden="true">
+        <span class="health-bubble bubble-one"></span>
+        <span class="health-bubble bubble-two"></span>
+        <span class="health-bubble bubble-three"></span>
+        <span class="health-cross cross-one">+</span>
+        <span class="health-pulse pulse-one"></span>
+    </div>
+
 <div class="page">
     <div class="page-header">
         <div>
@@ -40,4 +49,5 @@
         </form>
     </div>
 </div>
+</section>
 {% endblock %}

@@ -1,75 +1,124 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
-<div class="form-box form-box-wide">
-    <div class="form-heading">
-        <span class="eyebrow eyebrow-dark">Donor profile</span>
-        <h2>Donor Registration</h2>
-        <p>Join the network and help make life-saving support available when it matters most.</p>
+<section class="form-page donor-register-page" aria-labelledby="donor-register-heading">
+    <div class="donor-register-shell donor-register-layout-v2">
+        <aside class="donor-register-panel donor-register-intro-v2" aria-label="Donor registration overview">
+            <span class="eyebrow">Donor profile</span>
+            <h1 id="donor-register-heading">Register as a blood donor</h1>
+            <p>Share accurate donor, blood group, and contact details for responsible emergency coordination.</p>
+        </aside>
+
+        <div class="form-box form-box-wide donor-register-card donor-register-form-v2" role="region" aria-labelledby="donor-register-heading">
+            <div class="form-heading donor-form-heading">
+                <div>
+                    <span class="eyebrow eyebrow-dark">Registration form</span>
+                    <h2>Complete donor details</h2>
+                    <p>Enter accurate information so your donor profile can be matched and contacted responsibly.</p>
+                </div>
+            </div>
+
+            <form method="post" class="standard-form donor-standard-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                <section class="donor-form-section" aria-labelledby="donor-personal-title">
+                    <div class="donor-section-header">
+                        <span>01</span>
+                        <div>
+                            <h3 id="donor-personal-title">Personal and blood details</h3>
+                            <p>Used to identify eligibility and match urgent blood-group needs.</p>
+                        </div>
+                    </div>
+                    <div class="form-grid donor-form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+                            {{ form.full_name.errors }}
+                            {{ form.full_name }}
+                        </div>
+                        <div class="form-group form-group-small">
+                            <label for="{{ form.age.id_for_label }}">Age</label>
+                            {{ form.age.errors }}
+                            {{ form.age }}
+                        </div>
+                        <div class="form-group form-group-small">
+                            <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+                            {{ form.blood_group.errors }}
+                            {{ form.blood_group }}
+                        </div>
+                        <div class="form-group checkbox-field donor-availability-field">
+                            {{ form.is_available.errors }}
+                            <label for="{{ form.is_available.id_for_label }}">
+                                {{ form.is_available }}
+                                <span>
+                                    Available for donation
+                                    <small>Show this profile in donor search results.</small>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="donor-form-section" aria-labelledby="donor-contact-title">
+                    <div class="donor-section-header">
+                        <span>02</span>
+                        <div>
+                            <h3 id="donor-contact-title">Contact and location</h3>
+                            <p>Keep this information current so coordinators can reach you quickly.</p>
+                        </div>
+                    </div>
+                    <div class="form-grid donor-form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.phone.id_for_label }}">Mobile Number</label>
+                            {{ form.phone.errors }}
+                            {{ form.phone }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.email.id_for_label }}">Email Address</label>
+                            {{ form.email.errors }}
+                            {{ form.email }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.city.id_for_label }}">Taluk / Area</label>
+                            {{ form.city.errors }}
+                            {{ form.city }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.last_donation_date.id_for_label }}">Last Donation Date</label>
+                            {{ form.last_donation_date.errors }}
+                            {{ form.last_donation_date }}
+                        </div>
+                        <div class="form-group field-wide">
+                            <label for="{{ form.address.id_for_label }}">Address</label>
+                            {{ form.address.errors }}
+                            {{ form.address }}
+                        </div>
+                    </div>
+                </section>
+
+                <section class="donor-form-section donor-consent-section" aria-labelledby="donor-consent-title">
+                    <div class="donor-section-header">
+                        <span>03</span>
+                        <div>
+                            <h3 id="donor-consent-title">Consent</h3>
+                            <p>Your details are used only for blood support coordination.</p>
+                        </div>
+                    </div>
+                    <div class="form-group checkbox-field field-wide donor-consent-field">
+                        {{ form.terms_accepted.errors }}
+                        <label for="{{ form.terms_accepted.id_for_label }}">
+                            {{ form.terms_accepted }}
+                            <span>I agree to the <a href="{% url 'donor_terms' %}" target="_blank" rel="noopener">Terms and Conditions</a> for blood donation.</span>
+                        </label>
+                    </div>
+                </section>
+
+                <div class="form-actions form-actions-end donor-form-actions">
+                    <a href="{% url 'donor_list' %}" class="btn btn-outline">View Donors</a>
+                    <button type="submit" class="btn btn-primary">Register as Donor</button>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <form method="post" class="standard-form">
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-
-        <div class="form-section-title">Personal details</div>
-        <div class="form-grid">
-            <div class="form-group">
-                <label for="{{ form.full_name.id_for_label }}">Full Name</label>
-                {{ form.full_name.errors }}
-                {{ form.full_name }}
-            </div>
-            <div class="form-group">
-                <label for="{{ form.age.id_for_label }}">Age</label>
-                {{ form.age.errors }}
-                {{ form.age }}
-            </div>
-            <div class="form-group">
-                <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
-                {{ form.blood_group.errors }}
-                {{ form.blood_group }}
-            </div>
-            <div class="form-group checkbox-field">
-                {{ form.is_available.errors }}
-                <label for="{{ form.is_available.id_for_label }}">
-                    {{ form.is_available }}
-                    <span>Available for donation</span>
-                </label>
-            </div>
-        </div>
-
-        <div class="form-section-title">Contact information</div>
-        <div class="form-grid">
-            <div class="form-group">
-                <label for="{{ form.phone.id_for_label }}">Phone</label>
-                {{ form.phone.errors }}
-                {{ form.phone }}
-            </div>
-            <div class="form-group">
-                <label for="{{ form.email.id_for_label }}">Email</label>
-                {{ form.email.errors }}
-                {{ form.email }}
-            </div>
-            <div class="form-group">
-                <label for="{{ form.city.id_for_label }}">City</label>
-                {{ form.city.errors }}
-                {{ form.city }}
-            </div>
-            <div class="form-group">
-                <label for="{{ form.last_donation_date.id_for_label }}">Last Donation Date</label>
-                {{ form.last_donation_date.errors }}
-                {{ form.last_donation_date }}
-            </div>
-            <div class="form-group field-wide">
-                <label for="{{ form.address.id_for_label }}">Address</label>
-                {{ form.address.errors }}
-                {{ form.address }}
-            </div>
-        </div>
-
-        <div class="form-actions form-actions-end">
-            <button type="submit" class="btn btn-primary">Register as Donor</button>
-        </div>
-    </form>
-</div>
+</section>
 {% endblock %}
