@@ -1,0 +1,55 @@
+{% extends 'blood_app/base.html' %}
+
+{% block content %}
+<div class="hdir-page">
+    <header class="hdir-header">
+        <div>
+            <nav class="hdir-breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span>/</span><span>Shivamogga hospital network</span></nav>
+            <div class="hdir-title-row"><span class="hdir-title-icon"><svg viewBox="0 0 24 24"><path d="M4 21V5h16v16M9 9h6M12 6v6M8 21v-5h8v5"></path></svg></span><div><h1>Shivamogga Hospital Directory</h1><p>Find hospitals and essential contact information across Shivamogga district.</p></div></div>
+        </div>
+        <a class="hdir-request-btn" href="{% url 'create_blood_request' %}"><span>+</span> Create blood request</a>
+    </header>
+
+    <section class="hdir-summary" aria-label="Directory summary">
+        <div><span class="hdir-summary-icon red"><svg viewBox="0 0 24 24"><path d="M4 21V5h16v16M9 9h6M12 6v6"></path></svg></span><p><strong>{{ total_hospitals }}</strong><small>District hospitals</small></p></div>
+        <div><span class="hdir-summary-icon blue"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12Z"></path><circle cx="12" cy="9" r="2"></circle></svg></span><p><strong>{{ taluk_options|length }}</strong><small>Taluks covered</small></p></div>
+        <div class="hdir-summary-help"><span>Need emergency assistance?</span><strong>Contact your nearest hospital immediately.</strong></div>
+    </section>
+
+    <form class="hdir-search" method="get" role="search">
+        {% if selected_taluk %}<input type="hidden" name="taluk" value="{{ selected_taluk }}">{% endif %}
+        <span class="hdir-search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>
+        <label class="sr-only" for="hdir-query">Search the hospital directory</label>
+        <input id="hdir-query" name="q" type="search" value="{{ query }}" placeholder="Search hospital name, taluk, or address..." autocomplete="off">
+        {% if query %}<a href="{% url 'karnataka_hospitals' %}" class="hdir-clear">Clear</a>{% endif %}
+        <button type="submit">Search directory</button>
+    </form>
+
+    <div class="hdir-layout">
+        <aside class="hdir-sidebar">
+            <div class="hdir-sidebar-title"><div><h2>Filter by taluk</h2><p>Shivamogga district</p></div>{% if query or selected_taluk %}<a href="{% url 'karnataka_hospitals' %}">Reset</a>{% endif %}</div>
+            <nav class="hdir-locations" aria-label="Hospital locations">
+                <a class="{% if not selected_taluk %}active{% endif %}" href="{% url 'karnataka_hospitals' %}"><span><i class="all"></i>All taluks</span><em>{{ total_hospitals }}</em></a>
+                {% for taluk in taluk_options %}<a class="{% if selected_taluk|lower == taluk.name|lower %}active{% endif %}" href="{% url 'karnataka_hospitals' %}?taluk={{ taluk.name|urlencode }}"><span><i></i>{{ taluk.name }}</span><em>{{ taluk.count }}</em></a>{% endfor %}
+            </nav>
+            <div class="hdir-info-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><p><strong>Directory information</strong><small>Hospital information is maintained for network coordination. Call the hospital to confirm services.</small></p></div>
+        </aside>
+
+        <section class="hdir-results" aria-labelledby="hdir-results-title">
+            <div class="hdir-results-toolbar"><div><h2 id="hdir-results-title">{% if query %}Results for “{{ query }}”{% elif selected_taluk %}Hospitals in {{ selected_taluk }}{% else %}All Shivamogga hospitals{% endif %}</h2><p>Showing {{ hospitals|length }} hospital{{ hospitals|length|pluralize }}</p></div><span class="hdir-sort"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h9M8 18h5M3 6h.01M3 12h.01M3 18h.01"></path></svg>Name: A–Z</span></div>
+
+            <div class="hdir-list">
+                {% for hospital in hospitals %}
+                <article class="hdir-row">
+                    <div class="hdir-hospital-main"><span class="hdir-avatar">{{ hospital.name|first|upper }}</span><div><div class="hdir-name-line"><h3>{{ hospital.name }}</h3><span>{{ hospital.hospital_type }}</span></div><p class="hdir-location"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12Z"></path><circle cx="12" cy="9" r="2"></circle></svg>{{ hospital.address }}, {{ hospital.city }}</p></div></div>
+                    <div class="hdir-contact"><span>Contact details</span>{% if hospital.contact_number %}<a href="tel:{{ hospital.contact_number }}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8"></path></svg>{{ hospital.contact_number }}</a>{% else %}<small>Phone unavailable</small>{% endif %}{% if hospital.email %}<a href="mailto:{{ hospital.email }}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>{{ hospital.email }}</a>{% endif %}</div>
+                    <div class="hdir-actions">{% if hospital.contact_number %}<a class="hdir-call" href="tel:{{ hospital.contact_number }}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3"></path></svg>Call</a>{% endif %}{% if hospital.email %}<a class="hdir-mail" href="mailto:{{ hospital.email }}" aria-label="Email {{ hospital.name }}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg></a>{% endif %}</div>
+                </article>
+                {% empty %}
+                <div class="hdir-empty"><span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4M8 11h6"></path></svg></span><h3>No hospitals found</h3><p>No directory entries match “{{ query }}”. Check the spelling or search using a taluk name.</p><a href="{% url 'karnataka_hospitals' %}">View all hospitals</a></div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

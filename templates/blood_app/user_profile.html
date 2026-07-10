@@ -1,262 +1,49 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
-<section class="profile-page">
-    <div class="profile-hero">
-        <div class="profile-avatar" aria-hidden="true">
-            {% if profile.photo %}
-                <img src="{{ profile.photo.url }}" alt="{{ full_name }} profile photo">
-            {% else %}
-                {{ full_name|first|upper }}
-            {% endif %}
-        </div>
-        <div>
-            <span class="eyebrow eyebrow-dark">My profile</span>
-            <h1>{{ full_name }}</h1>
-            <p>Manage your LifeLink account, donor activity, and emergency blood request access from one professional workspace.</p>
-        </div>
-        <div class="profile-actions">
-            <a href="{% url 'register_donor' %}" class="btn btn-primary">Become Donor</a>
-            <a href="{% url 'create_blood_request' %}" class="btn btn-secondary">Request Blood</a>
-        </div>
+<div class="ap-page">
+    <header class="ap-page-head">
+        <div><nav class="ap-breadcrumb"><a href="{% url 'home' %}">Home</a><span>/</span><span>Account</span><span>/</span><strong>Profile</strong></nav><h1>Account profile</h1><p>Manage your personal information and review your LifeLink activity.</p></div>
+        <button type="button" class="ap-edit-btn" id="profileEditToggle"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>Edit profile</button>
+    </header>
+
+    <div class="ap-layout">
+        <aside class="ap-sidebar">
+            <section class="ap-identity">
+                <div class="ap-avatar">{% if profile.photo %}<img src="{{ profile.photo.url }}" alt="{{ full_name }} profile photo">{% else %}<span>{{ full_name|first|upper }}</span>{% endif %}<i></i></div>
+                <h2>{{ full_name }}</h2><p>{{ user.email|default:"Email not added" }}</p><span class="ap-active"><i></i>Active account</span>
+                <div class="ap-member-since"><span>Member since</span><strong>{{ user.date_joined|date:"F Y" }}</strong></div>
+            </section>
+            <nav class="ap-side-nav" aria-label="Profile sections"><a class="active" href="#personalInformation"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Personal information</a><a href="#donorActivity"><svg viewBox="0 0 24 24"><path d="M12 21s7-4.5 7-11a4 4 0 0 0-7-2.6A4 4 0 0 0 5 10c0 6.5 7 11 7 11Z"></path></svg>Donor activity<b>{{ donor_count }}</b></a><a href="#requestActivity"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6"></path></svg>Blood requests<b>{{ request_count }}</b></a></nav>
+            <div class="ap-sidebar-actions"><a href="{% url 'register_donor' %}">Become a donor <span>→</span></a><a href="{% url 'create_blood_request' %}">Request blood <span>→</span></a></div>
+        </aside>
+
+        <main class="ap-content">
+            <section class="ap-panel" id="personalInformation">
+                <div class="ap-panel-head"><div><span>Account details</span><h2>Personal information</h2><p>Basic information associated with your LifeLink account.</p></div><span class="ap-completeness"><i></i>Profile information</span></div>
+                <div class="ap-details" id="profileDetails" {% if is_editing %}hidden{% endif %}>
+                    <div class="ap-detail-wide"><span>Full name</span><strong>{{ full_name }}</strong></div><div><span>Email address</span><strong>{{ user.email|default:"Not added" }}</strong></div><div><span>Phone number</span><strong>{{ phone }}</strong></div><div><span>Age</span><strong>{{ profile.age|default:"Not added" }}</strong></div><div><span>Account joined</span><strong>{{ user.date_joined|date:"d M Y" }}</strong></div>
+                </div>
+                <form method="post" enctype="multipart/form-data" class="ap-edit-form" id="profileEditForm" {% if not is_editing %}hidden{% endif %}>
+                    {% csrf_token %}<input type="hidden" name="form_type" value="profile">{{ account_form.non_field_errors }}{{ photo_form.non_field_errors }}
+                    <div class="ap-photo-editor"><div class="ap-photo-preview">{% if profile.photo %}<img src="{{ profile.photo.url }}" alt="{{ full_name }} profile photo">{% else %}<span>{{ full_name|first|upper }}</span>{% endif %}</div><div><strong>Profile photo</strong><p>Use a clear JPG or PNG image.</p>{{ photo_form.photo.errors }}<label for="{{ photo_form.photo.id_for_label }}"><span>Choose image</span>{{ photo_form.photo }}</label><small id="profilePhotoFileName">No new image selected</small></div></div>
+                    <div class="ap-form-grid"><label class="wide"><span>Full name</span>{{ account_form.full_name.errors }}{{ account_form.full_name }}</label><label><span>Age</span>{{ account_form.age.errors }}{{ account_form.age }}</label><label><span>Email address</span>{{ account_form.email.errors }}{{ account_form.email }}</label><label><span>Phone number</span>{{ account_form.phone.errors }}{{ account_form.phone }}</label></div>
+                    <div class="ap-form-footer"><button type="button" class="ap-cancel" id="profileEditCancel">Cancel</button><button type="submit" class="ap-save">Save changes</button></div>
+                </form>
+            </section>
+
+            <section class="ap-metrics" aria-label="Account activity summary"><article><span class="green"><svg viewBox="0 0 24 24"><path d="M12 21s7-4.5 7-11a4 4 0 0 0-7-2.6A4 4 0 0 0 5 10c0 6.5 7 11 7 11Z"></path></svg></span><div><small>Donor records</small><strong>{{ donor_count }}</strong></div></article><article><span class="blue"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6"></path></svg></span><div><small>Total requests</small><strong>{{ request_count }}</strong></div></article><article><span class="amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><div><small>Active requests</small><strong>{{ active_request_count }}</strong></div></article></section>
+
+            <div class="ap-activity-grid">
+                <section class="ap-panel ap-activity" id="donorActivity"><div class="ap-panel-head"><div><span>Donation</span><h2>Donor activity</h2></div><a href="{% url 'donor_list' %}">View directory</a></div>{% if donor_records %}<div class="ap-records">{% for donor in donor_records|slice:":3" %}<div><span class="ap-record-icon blood">{{ donor.blood_group }}</span><p><strong>{{ donor.city }} donor profile</strong><small>{{ donor.phone }}</small></p><em class="{% if donor.is_available %}available{% endif %}">{% if donor.is_available %}Available{% else %}Unavailable{% endif %}</em></div>{% endfor %}</div>{% else %}<div class="ap-empty"><h3>No donor profile</h3><p>Register to become visible in the donor network.</p><a href="{% url 'register_donor' %}">Register as donor</a></div>{% endif %}</section>
+                <section class="ap-panel ap-activity" id="requestActivity"><div class="ap-panel-head"><div><span>Requests</span><h2>Blood request activity</h2></div><a href="{% url 'blood_requests' %}">View requests</a></div>{% if request_records %}<div class="ap-records">{% for blood_request in request_records|slice:":3" %}<div><span class="ap-record-icon">{{ blood_request.blood_group }}</span><p><strong>{{ blood_request.patient_name }}</strong><small>{{ blood_request.city }} · {{ blood_request.created_at|date:"d M Y" }}</small></p><em class="status-{{ blood_request.status|lower }}">{{ blood_request.status }}</em></div>{% endfor %}</div>{% else %}<div class="ap-empty"><h3>No blood requests</h3><p>Your submitted requests will appear here.</p><a href="{% url 'create_blood_request' %}">Create request</a></div>{% endif %}</section>
+            </div>
+        </main>
     </div>
-
-    <div class="profile-stats">
-        <a class="profile-stat-card profile-stat-link" href="#donorActivity">
-            <span>Donor Records</span>
-            <strong>{{ donor_count }}</strong>
-            <p>Profiles linked to your email or phone.</p>
-        </a>
-        <a class="profile-stat-card profile-stat-link" href="#requestActivity">
-            <span>Blood Requests</span>
-            <strong>{{ request_count }}</strong>
-            <p>Requests submitted with your phone number.</p>
-        </a>
-        <a class="profile-stat-card profile-stat-link" href="#requestActivity">
-            <span>Active Requests</span>
-            <strong>{{ active_request_count }}</strong>
-            <p>Pending cases that still need coordination.</p>
-        </a>
-    </div>
-
-    <div class="profile-layout">
-        <div class="profile-card">
-            <div class="profile-card-header">
-                <div>
-                    <span class="profile-kicker">Account details</span>
-                    <h2>Personal Information</h2>
-                </div>
-                <button type="button" class="btn btn-secondary profile-edit-toggle" id="profileEditToggle">Edit Profile</button>
-            </div>
-
-            <div class="profile-detail-list" id="profileDetails" {% if is_editing %}hidden{% endif %}>
-                <div>
-                    <span>Full Name</span>
-                    <strong>{{ full_name }}</strong>
-                </div>
-                <div>
-                    <span>Gmail</span>
-                    <strong>{{ user.email|default:"Not added" }}</strong>
-                </div>
-                <div>
-                    <span>Age</span>
-                    <strong>{{ profile.age|default:"Not added" }}</strong>
-                </div>
-                <div>
-                    <span>Phone Number</span>
-                    <strong>{{ phone }}</strong>
-                </div>
-                <div>
-                    <span>Joined</span>
-                    <strong>{{ user.date_joined|date:"M d, Y" }}</strong>
-                </div>
-            </div>
-
-            <form method="post" enctype="multipart/form-data" class="profile-edit-form" id="profileEditForm" {% if not is_editing %}hidden{% endif %}>
-                {% csrf_token %}
-                <input type="hidden" name="form_type" value="profile">
-                {{ account_form.non_field_errors }}
-                {{ photo_form.non_field_errors }}
-
-                <div class="profile-photo-editor">
-                    <div class="profile-photo-preview">
-                        {% if profile.photo %}
-                            <img src="{{ profile.photo.url }}" alt="{{ full_name }} profile photo">
-                        {% else %}
-                            <span>{{ full_name|first|upper }}</span>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <span class="profile-photo-label">Profile Photo</span>
-                        <p>Upload a clear, professional headshot for your LifeLink account.</p>
-                        {{ photo_form.photo.errors }}
-                        <label class="profile-photo-upload" for="{{ photo_form.photo.id_for_label }}">
-                            <span>Choose Photo</span>
-                            {{ photo_form.photo }}
-                        </label>
-                        <span class="field-hint" id="profilePhotoFileName">JPG or PNG recommended.</span>
-                    </div>
-                </div>
-
-                <div class="form-grid">
-                    <div class="form-group field-wide">
-                        <label for="{{ account_form.full_name.id_for_label }}">Full Name</label>
-                        {{ account_form.full_name.errors }}
-                        {{ account_form.full_name }}
-                    </div>
-                    <div class="form-group">
-                        <label for="{{ account_form.age.id_for_label }}">Age</label>
-                        {{ account_form.age.errors }}
-                        {{ account_form.age }}
-                    </div>
-                    <div class="form-group">
-                        <label for="{{ account_form.email.id_for_label }}">Gmail</label>
-                        {{ account_form.email.errors }}
-                        {{ account_form.email }}
-                    </div>
-                    <div class="form-group">
-                        <label for="{{ account_form.phone.id_for_label }}">Phone Number</label>
-                        {{ account_form.phone.errors }}
-                        {{ account_form.phone }}
-                    </div>
-                </div>
-
-                <div class="profile-form-footer">
-                    <span>Joined {{ user.date_joined|date:"M d, Y" }}</span>
-                    <div class="profile-form-actions">
-                        <button type="button" class="btn btn-secondary" id="profileEditCancel">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save Changes</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-
-        <div class="profile-card profile-card-accent">
-            <span class="profile-kicker">Next step</span>
-            <h2>Keep your lifesaving details ready.</h2>
-            <p>Register as a donor if you are eligible, or submit a blood request when urgent help is needed.</p>
-            <div class="profile-action-list">
-                <a href="{% url 'donor_list' %}">Find matching donors</a>
-                <a href="{% url 'blood_requests' %}">View live requests</a>
-                <a href="{% url 'dashboard' %}">Open dashboard</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="profile-layout profile-layout-activity">
-        <div class="profile-card" id="donorActivity">
-            <div class="profile-card-header">
-                <div>
-                    <span class="profile-kicker">Donation</span>
-                    <h2>My Donor Profile</h2>
-                </div>
-            </div>
-
-            {% if donor_records %}
-                <div class="profile-record-list">
-                    {% for donor in donor_records|slice:":3" %}
-                    <div class="profile-record">
-                        <div>
-                            <strong>{{ donor.blood_group }} donor</strong>
-                            <span>{{ donor.city }} &middot; {{ donor.phone }}</span>
-                        </div>
-                        {% if donor.is_available %}
-                        <span class="profile-pill profile-pill-green">Available</span>
-                        {% else %}
-                        <span class="profile-pill">Unavailable</span>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="profile-empty">
-                    <h3>No donor profile yet</h3>
-                    <p>Create your donor profile so hospitals and request coordinators can find you when your blood group is needed.</p>
-                    <a href="{% url 'register_donor' %}" class="btn btn-primary">Register as Donor</a>
-                </div>
-            {% endif %}
-        </div>
-
-        <div class="profile-card" id="requestActivity">
-            <div class="profile-card-header">
-                <div>
-                    <span class="profile-kicker">Requests</span>
-                    <h2>My Blood Requests</h2>
-                </div>
-            </div>
-
-            {% if request_records %}
-                <div class="profile-record-list">
-                    {% for blood_request in request_records|slice:":3" %}
-                    <div class="profile-record">
-                        <div>
-                            <strong>{{ blood_request.blood_group }} &middot; {{ blood_request.patient_name }}</strong>
-                            <span>{{ blood_request.city }} &middot; {{ blood_request.created_at|date:"M d, Y" }}</span>
-                        </div>
-                        <span class="profile-pill">{{ blood_request.status }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="profile-empty">
-                    <h3>No requests submitted</h3>
-                    <p>Your emergency blood requests will appear here when submitted using this phone number.</p>
-                    <a href="{% url 'create_blood_request' %}" class="btn btn-primary">Submit Request</a>
-                </div>
-            {% endif %}
-        </div>
-    </div>
-</section>
-
+</div>
 <script>
-    const profileDetails = document.getElementById('profileDetails');
-    const profileEditForm = document.getElementById('profileEditForm');
-    const profileEditToggle = document.getElementById('profileEditToggle');
-    const profileEditCancel = document.getElementById('profileEditCancel');
-    const profilePhotoInput = document.getElementById('{{ photo_form.photo.id_for_label }}');
-    const profilePhotoFileName = document.getElementById('profilePhotoFileName');
-    const profileAgeInput = document.getElementById('{{ account_form.age.id_for_label }}');
-    const profilePhoneInput = document.getElementById('{{ account_form.phone.id_for_label }}');
-
-    function setProfileEditMode(isEditing) {
-        if (profileDetails && profileEditForm) {
-            profileDetails.hidden = isEditing;
-            profileEditForm.hidden = !isEditing;
-        }
-        if (profileEditToggle) {
-            profileEditToggle.textContent = isEditing ? 'Editing Profile' : 'Edit Profile';
-            profileEditToggle.disabled = isEditing;
-        }
-    }
-
-    if (profileEditToggle) {
-        profileEditToggle.addEventListener('click', function () {
-            setProfileEditMode(true);
-        });
-    }
-
-    if (profileEditCancel) {
-        profileEditCancel.addEventListener('click', function () {
-            setProfileEditMode(false);
-        });
-    }
-
-    if (profilePhotoInput && profilePhotoFileName) {
-        profilePhotoInput.addEventListener('change', function () {
-            profilePhotoFileName.textContent = this.files.length ? this.files[0].name : 'JPG or PNG recommended.';
-        });
-    }
-
-    if (profileAgeInput) {
-        profileAgeInput.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 3);
-        });
-    }
-
-    if (profilePhoneInput) {
-        profilePhoneInput.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 10);
-        });
-    }
+const profileDetails=document.getElementById('profileDetails'),profileEditForm=document.getElementById('profileEditForm'),profileEditToggle=document.getElementById('profileEditToggle'),profileEditCancel=document.getElementById('profileEditCancel'),profilePhotoInput=document.getElementById('{{ photo_form.photo.id_for_label }}'),profilePhotoFileName=document.getElementById('profilePhotoFileName'),profileAgeInput=document.getElementById('{{ account_form.age.id_for_label }}'),profilePhoneInput=document.getElementById('{{ account_form.phone.id_for_label }}');
+function setProfileEditMode(editing){if(profileDetails&&profileEditForm){profileDetails.hidden=editing;profileEditForm.hidden=!editing}if(profileEditToggle){profileEditToggle.innerHTML=editing?'Editing profile':'<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>Edit profile';profileEditToggle.disabled=editing}}
+if(profileEditToggle)profileEditToggle.addEventListener('click',()=>setProfileEditMode(true));if(profileEditCancel)profileEditCancel.addEventListener('click',()=>setProfileEditMode(false));if(profilePhotoInput&&profilePhotoFileName)profilePhotoInput.addEventListener('change',function(){profilePhotoFileName.textContent=this.files.length?this.files[0].name:'No new image selected'});if(profileAgeInput)profileAgeInput.addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,3)});if(profilePhoneInput)profilePhoneInput.addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,10)});
 </script>
 {% endblock %}

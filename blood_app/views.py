@@ -6,7 +6,7 @@ from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Q
+from django.db.models import Sum, Q, Count
 from django.http import Http404
 from django.http import JsonResponse
 from django.urls import reverse
@@ -292,13 +292,22 @@ def hospital_autocomplete(request):
 def blood_requests(request):
     blood_group = request.GET.get('blood_group', '').strip()
     city = request.GET.get('city', '').strip()
+    status = request.GET.get('status', '').strip()
+    priority = request.GET.get('priority', '').strip()
     requests = BloodRequest.objects.select_related('hospital')
+    all_requests = BloodRequest.objects.all()
 
     if blood_group:
         requests = requests.filter(blood_group=blood_group)
 
     if city:
         requests = requests.filter(city__icontains=city)
+
+    if status in {'Pending', 'Approved', 'Completed', 'Cancelled'}:
+        requests = requests.filter(status=status)
+
+    if priority in {'Normal', 'Urgent', 'Critical'}:
+        requests = requests.filter(priority=priority)
 
     requests = requests.order_by('-created_at')
     for blood_request in requests:
@@ -318,8 +327,16 @@ def blood_requests(request):
         'pending_requests': requests.filter(status='Pending').count(),
         'approved_requests': requests.filter(status='Approved').count(),
         'completed_requests': requests.filter(status='Completed').count(),
+        'critical_requests': requests.filter(priority='Critical').exclude(status__in=['Completed', 'Cancelled']).count(),
+        'all_request_count': all_requests.count(),
+        'all_pending_count': all_requests.filter(status='Pending').count(),
+        'all_approved_count': all_requests.filter(status='Approved').count(),
+        'all_completed_count': all_requests.filter(status='Completed').count(),
+        'all_critical_count': all_requests.filter(priority='Critical').exclude(status__in=['Completed', 'Cancelled']).count(),
         'blood_group': blood_group,
         'city': city,
+        'status': status,
+        'priority': priority,
         'blood_groups': BLOOD_GROUPS,
         'districts': SHIVAMOGGA_TALUKS,
     })
@@ -353,6 +370,7 @@ def donor_list(request):
     matched_request = request.GET.get('matched_request')
 
     donors = Donor.objects.filter(is_available=True)
+    all_available_donors = Donor.objects.filter(is_available=True)
 
     if blood_group:
         donors = donors.filter(blood_group=blood_group)
@@ -393,6 +411,9 @@ def donor_list(request):
         'districts': SHIVAMOGGA_TALUKS,
         'matched_request': matched_request,
         'matched_blood_request': matched_blood_request,
+        'total_available_donors': all_available_donors.count(),
+        'available_locations': all_available_donors.values('city').distinct().count(),
+        'available_blood_groups': all_available_donors.values('blood_group').distinct().count(),
     })
 
 
@@ -461,12 +482,27 @@ def notifications(request):
 
 def karnataka_hospitals(request):
     query = request.GET.get('q', '').strip()
-    hospital_filter = Q()
+    selected_taluk = request.GET.get('taluk', '').strip()
+    hospital_taluks = [
+        {'name': 'Shivamogga', 'places': ['Shivamogga', 'Ayanur', 'Kumsi', 'Koteganguru']},
+        {'name': 'Bhadravati', 'places': ['Bhadravati', 'Bhadravathi']},
+        {'name': 'Sagar', 'places': ['Sagar', 'Sagara', 'Anandapura', 'Kargal']},
+        {'name': 'Shikaripura', 'places': ['Shikaripura', 'Shiralkoppa']},
+        {'name': 'Soraba', 'places': ['Soraba', 'Jade']},
+        {'name': 'Thirthahalli', 'places': ['Thirthahalli', 'Tirthahalli']},
+        {'name': 'Hosanagara', 'places': ['Hosanagara', 'Hosanagar', 'Nagara', 'Ripponpet']},
+    ]
 
-    for district in SHIVAMOGGA_TALUKS:
-        hospital_filter |= Q(city__icontains=district)
+    district_places = [place for taluk in hospital_taluks for place in taluk['places']]
+    hospitals = Hospital.objects.filter(city__in=district_places).order_by('name')
+    total_hospitals = hospitals.count()
 
-    hospitals = Hospital.objects.filter(hospital_filter).order_by('name')
+    for taluk in hospital_taluks:
+        taluk['count'] = Hospital.objects.filter(city__in=taluk['places']).count()
+
+    if selected_taluk:
+        selected = next((taluk for taluk in hospital_taluks if taluk['name'].lower() == selected_taluk.lower()), None)
+        hospitals = hospitals.filter(city__in=selected['places']) if selected else hospitals.none()
 
     if query:
         search_terms = [query]
@@ -481,29 +517,64 @@ def karnataka_hospitals(request):
 
         hospitals = hospitals.filter(q_filter)
 
-        if not hospitals.exists():
-            district_matches = [district for district in SHIVAMOGGA_TALUKS if query.lower() in district.lower()]
-            if district_matches:
-                hospitals = Hospital.objects.filter(city__in=district_matches).order_by('name')
-
     return render(request, 'blood_app/karnataka_hospitals.html', {
         'hospitals': hospitals,
         'query': query,
-        'districts': SHIVAMOGGA_TALUKS,
+        'selected_taluk': selected_taluk,
+        'taluk_options': hospital_taluks,
+        'total_hospitals': total_hospitals,
     })
 
 
 def dashboard(request):
     total_donors = Donor.objects.count()
+    available_donors = Donor.objects.filter(is_available=True).count()
     total_requests = BloodRequest.objects.count()
     pending_requests = BloodRequest.objects.filter(status='Pending').count()
+    approved_requests = BloodRequest.objects.filter(status='Approved').count()
     completed_requests = BloodRequest.objects.filter(status='Completed').count()
+    active_requests = pending_requests + approved_requests
+    urgent_requests = BloodRequest.objects.filter(
+        priority__in=['Urgent', 'Critical'],
+        status__in=['Pending', 'Approved'],
+    ).count()
+    recent_requests = BloodRequest.objects.select_related('hospital').order_by('-created_at')[:6]
+    urgent_cases = BloodRequest.objects.select_related('hospital').filter(
+        priority__in=['Urgent', 'Critical'],
+        status__in=['Pending', 'Approved'],
+    ).order_by('-created_at')[:4]
+    demand_counts = {
+        item['blood_group']: item['count']
+        for item in BloodRequest.objects.filter(status__in=['Pending', 'Approved'])
+        .values('blood_group')
+        .annotate(count=Count('id'))
+    }
+    max_demand = max(demand_counts.values(), default=0)
+    blood_demand = [
+        {
+            'group': blood_group,
+            'count': demand_counts.get(blood_group, 0),
+            'percent': round((demand_counts.get(blood_group, 0) / max_demand) * 100) if max_demand else 0,
+        }
+        for blood_group, _label in BLOOD_GROUPS
+    ]
+    completion_rate = round((completed_requests / total_requests) * 100) if total_requests else 0
+    availability_rate = round((available_donors / total_donors) * 100) if total_donors else 0
 
     return render(request, 'blood_app/dashboard.html', {
         'total_donors': total_donors,
+        'available_donors': available_donors,
         'total_requests': total_requests,
         'pending_requests': pending_requests,
+        'approved_requests': approved_requests,
         'completed_requests': completed_requests,
+        'active_requests': active_requests,
+        'urgent_requests': urgent_requests,
+        'recent_requests': recent_requests,
+        'urgent_cases': urgent_cases,
+        'blood_demand': blood_demand,
+        'completion_rate': completion_rate,
+        'availability_rate': availability_rate,
     })
 
 

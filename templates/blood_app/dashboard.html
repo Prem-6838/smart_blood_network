@@ -1,35 +1,88 @@
 {% extends 'blood_app/base.html' %}
 
 {% block content %}
-<div class="page">
-    <div class="page-header">
-        <div>
-            <span class="eyebrow eyebrow-dark">Operations overview</span>
-            <h2>Hospital Dashboard</h2>
+<div class="ops-dashboard">
+    <aside class="ops-sidebar">
+        <div class="ops-sidebar-head">
+            <span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"></path></svg></span>
+            <span><strong>Operations</strong><small>Control centre</small></span>
         </div>
-        <p>Monitor donor availability, requests, and progress from a single professional view.</p>
+        <nav class="ops-menu" aria-label="Dashboard navigation">
+            <span class="ops-menu-label">Workspace</span>
+            <a class="active" href="{% url 'dashboard' %}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>Overview</a>
+            <a href="{% url 'blood_requests' %}"><svg viewBox="0 0 24 24"><path d="M9 11h6M9 15h4"></path><path d="M5 3h14v18H5z"></path></svg>Blood requests{% if active_requests %}<b>{{ active_requests }}</b>{% endif %}</a>
+            <a href="{% url 'donor_list' %}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"></circle><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 8h4M19 6v4"></path></svg>Donor directory</a>
+            <a href="{% url 'karnataka_hospitals' %}"><svg viewBox="0 0 24 24"><path d="M4 21V5h16v16M9 9h6M12 6v6M8 21v-5h8v5"></path></svg>Hospitals</a>
+            <span class="ops-menu-label ops-menu-section">Actions</span>
+            <a href="{% url 'create_blood_request' %}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>New request</a>
+            <a href="{% url 'register_donor' %}"><svg viewBox="0 0 24 24"><path d="M12 21s7-4.5 7-11a4 4 0 0 0-7-2.6A4 4 0 0 0 5 10c0 6.5 7 11 7 11Z"></path></svg>Register donor</a>
+        </nav>
+        <div class="ops-support"><span>?</span><div><strong>Emergency support</strong><small>Contact a coordinator</small></div></div>
+    </aside>
+
+    <div class="ops-main">
+        <header class="ops-header">
+            <div><p class="ops-breadcrumb">Dashboard <span>/</span> Overview</p><h1>Good day{% if user.is_authenticated %}, {{ user.first_name|default:user.username }}{% endif %}</h1><p>Here is what is happening across your blood network today.</p></div>
+            <div class="ops-header-actions"><span class="ops-date"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>{% now "d M Y" %}</span><a href="{% url 'create_blood_request' %}" class="ops-primary-btn"><span>+</span>Create request</a></div>
+        </header>
+
+        <section class="ops-command-bar" aria-label="Network status">
+            <div class="ops-command-status"><span class="ops-live-dot"></span><p><em>LIVE STATUS</em><strong>Network operational</strong><small>Shivamogga emergency coordination is active</small></p></div>
+            <div class="ops-command-insights">
+                <p><span>Donor readiness</span><strong>{{ availability_rate }}%</strong></p>
+                <p><span>Priority cases</span><strong class="urgent-value">{{ urgent_requests }}</strong></p>
+                <p><span>Active requests</span><strong>{{ active_requests }}</strong></p>
+            </div>
+        </section>
+
+        <section class="ops-kpis" aria-label="Key performance indicators">
+            <article><div class="ops-kpi-head"><span class="ops-kpi-icon red"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"></circle><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 8h4M19 6v4"></path></svg></span><span class="ops-trend good">↑ {{ availability_rate }}%</span></div><p>Total donors</p><strong>{{ total_donors }}</strong><small><i class="green-dot"></i>{{ available_donors }} available now</small></article>
+            <article><div class="ops-kpi-head"><span class="ops-kpi-icon blue"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"></path></svg></span><span class="ops-trend neutral">All time</span></div><p>Total requests</p><strong>{{ total_requests }}</strong><small>{{ active_requests }} currently active</small></article>
+            <article><div class="ops-kpi-head"><span class="ops-kpi-icon amber"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span class="ops-trend warning">Action needed</span></div><p>Pending review</p><strong>{{ pending_requests }}</strong><small>{{ urgent_requests }} urgent or critical</small></article>
+            <article><div class="ops-kpi-head"><span class="ops-kpi-icon green"><svg viewBox="0 0 24 24"><path d="m8 12 3 3 5-6"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span class="ops-trend good">{{ completion_rate }}% rate</span></div><p>Completed</p><strong>{{ completed_requests }}</strong><small>Successfully fulfilled</small></article>
+        </section>
+
+        <div class="ops-content-grid">
+            <section class="ops-card ops-activity">
+                <div class="ops-card-header"><div><h2>Recent requests</h2><p>Latest blood requirements across the network</p></div><a href="{% url 'blood_requests' %}">View all <span>→</span></a></div>
+                {% if recent_requests %}
+                <div class="ops-table-scroll"><table class="ops-table"><thead><tr><th>Request</th><th>Blood</th><th>Location</th><th>Status</th><th>Priority</th><th>Date</th></tr></thead><tbody>
+                    {% for blood_request in recent_requests %}<tr><td><span class="patient-avatar">{{ blood_request.patient_name|first|upper }}</span><span class="patient-name"><strong>{{ blood_request.patient_name }}</strong><small>#REQ-{{ blood_request.id|stringformat:"04d" }}</small></span></td><td><span class="ops-blood">{{ blood_request.blood_group }}</span></td><td><strong class="location-name">{{ blood_request.hospital.name|default:blood_request.city }}</strong><small class="location-city">{{ blood_request.city }}</small></td><td><span class="ops-status {{ blood_request.status|lower }}">{{ blood_request.status }}</span></td><td><span class="ops-priority {{ blood_request.priority|lower }}"><i></i>{{ blood_request.priority }}</span></td><td class="ops-table-date">{{ blood_request.created_at|date:"d M, Y" }}</td></tr>{% endfor %}
+                </tbody></table></div>
+                {% else %}<div class="ops-empty"><span>+</span><h3>No requests recorded</h3><p>Blood requests will appear here once submitted.</p><a href="{% url 'create_blood_request' %}">Create first request</a></div>{% endif %}
+            </section>
+
+            <aside class="ops-side-stack">
+                <section class="ops-card ops-pipeline"><div class="ops-card-header"><div><h2>Request pipeline</h2><p>Current distribution</p></div><span class="ops-total">{{ total_requests }} total</span></div>
+                    <div class="pipeline-row"><div><span><i class="pending"></i>Pending</span><strong>{{ pending_requests }}</strong></div><div class="mini-track"><i style="width:{% widthratio pending_requests total_requests 100 %}%"></i></div></div>
+                    <div class="pipeline-row"><div><span><i class="approved"></i>Approved</span><strong>{{ approved_requests }}</strong></div><div class="mini-track"><i style="width:{% widthratio approved_requests total_requests 100 %}%"></i></div></div>
+                    <div class="pipeline-row"><div><span><i class="completed"></i>Completed</span><strong>{{ completed_requests }}</strong></div><div class="mini-track"><i style="width:{{ completion_rate }}%"></i></div></div>
+                    <div class="completion-rate"><span class="rate-ring" style="--rate: {{ completion_rate }}"><b>{{ completion_rate }}%</b></span><div><strong>Fulfilment rate</strong><small>Completed requests overall</small></div></div>
+                </section>
+                <section class="ops-card ops-quick"><div class="ops-card-header"><div><h2>Quick actions</h2><p>Frequently used tools</p></div></div><div class="ops-action-grid"><a href="{% url 'create_blood_request' %}"><span>+</span>New request</a><a href="{% url 'donor_list' %}"><span>⌕</span>Find donor</a><a href="{% url 'register_donor' %}"><span>♡</span>Add donor</a><a href="{% url 'karnataka_hospitals' %}"><span>H</span>Hospitals</a></div></section>
+            </aside>
+        </div>
+
+        <div class="ops-insights-grid">
+            <section class="ops-card ops-demand-card">
+                <div class="ops-card-header"><div><h2>Blood group demand</h2><p>Active requests grouped by required blood type</p></div><span class="ops-live-label"><i></i>Live demand</span></div>
+                <div class="ops-demand-grid">
+                    {% for item in blood_demand %}
+                    <div class="ops-demand-item">
+                        <span class="ops-demand-group">{{ item.group }}</span>
+                        <div><p><span>Active requests</span><strong>{{ item.count }}</strong></p><div class="ops-demand-track"><i style="width:{{ item.percent }}%"></i></div></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="ops-card ops-priority-card">
+                <div class="ops-card-header"><div><h2>Priority attention</h2><p>Urgent and critical cases requiring action</p></div><a href="{% url 'blood_requests' %}">Manage cases <span>→</span></a></div>
+                {% if urgent_cases %}<div class="ops-priority-list">
+                    {% for case in urgent_cases %}<a href="{% url 'blood_requests' %}" class="ops-priority-case"><span class="ops-case-blood">{{ case.blood_group }}</span><div><strong>{{ case.patient_name }}</strong><small>{{ case.hospital.name|default:case.city }} · {{ case.units_required }} unit{{ case.units_required|pluralize }}</small></div><span class="ops-case-level {{ case.priority|lower }}">{{ case.priority }}</span></a>{% endfor %}
+                </div>{% else %}<div class="ops-priority-clear"><span>✓</span><div><strong>No priority cases</strong><small>There are no urgent or critical requests awaiting action.</small></div></div>{% endif %}
+            </section>
+        </div>
     </div>
-
-    <section class="stats">
-        <div class="card">
-            <h2>{{ total_donors }}</h2>
-            <p>Total Donors</p>
-        </div>
-
-        <div class="card">
-            <h2>{{ total_requests }}</h2>
-            <p>Total Requests</p>
-        </div>
-
-        <div class="card">
-            <h2>{{ pending_requests }}</h2>
-            <p>Pending Requests</p>
-        </div>
-
-        <div class="card">
-            <h2>{{ completed_requests }}</h2>
-            <p>Completed Requests</p>
-        </div>
-    </section>
 </div>
 {% endblock %}
